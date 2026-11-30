@@ -1020,6 +1020,8 @@ $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let 
 // Subscription invoices: payments are ledger entries and affect the cashbox only when paid in cash.
 db.subscriptionInvoices=Array.isArray(db.subscriptionInvoices)?db.subscriptionInvoices:[];
 db.subscriptionPayments=Array.isArray(db.subscriptionPayments)?db.subscriptionPayments:[];
+db.subscriptionInvoices=Array.isArray(db.subscriptionInvoices)?db.subscriptionInvoices:[];
+db.subscriptionPayments=Array.isArray(db.subscriptionPayments)?db.subscriptionPayments:[];
 let editingSubscriptionId=null;
 function subscriptionDue(inv){return Math.max(0,(+inv.amount||0)-db.subscriptionPayments.filter(p=>p.invoiceId===inv.id).reduce((a,p)=>a+(+p.amount||0),0))}
 function clearSubscriptionForm(){
@@ -1042,7 +1044,13 @@ function saveSubscriptionInvoice(){
   const inv={id,invoiceNo:$('subInvoiceNo').value.trim()||(old?.invoiceNo||('SUB-'+Date.now().toString().slice(-7))),customer,phone:$('subPhone').value.trim(),plan,startDate:$('subStart').value||today(),endDate:$('subEnd').value||'',amount,method:$('subPayMethod').value,notes:$('subNotes').value.trim(),createdAt:old?.createdAt||new Date().toISOString()};
   if(old)db.subscriptionInvoices[db.subscriptionInvoices.findIndex(x=>x.id===id)]=inv;else db.subscriptionInvoices.unshift(inv);
   if(!old&&initialPaid>0)db.subscriptionPayments.unshift({id:'SP'+Date.now(),invoiceId:id,amount:initialPaid,date:today(),method:'cash',note:'دفعة عند إنشاء الفاتورة'});
-  saveDB();clearSubscriptionForm();alert('تم حفظ فاتورة الاشتراك.');
+  // Persist the invoice before refreshing other dashboard sections.
+  localStorage.setItem(KEY,JSON.stringify(db));
+  try{refreshAll();saveDailyBackup();if(cloudReady&&cloudUser){cloudDirty=true;scheduleCloudSave();}}
+  catch(refreshError){console.error('Saved, but dashboard refresh failed:',refreshError);}
+  clearSubscriptionForm();
+  renderSubscriptions();
+  alert('تم حفظ فاتورة الاشتراك بنجاح.');
 }
 function collectSubscriptionPayment(){
   const id=$('subCollectInvoice').value,amount=+$('subCollectAmount').value||0,inv=db.subscriptionInvoices.find(x=>x.id===id);
@@ -1085,7 +1093,18 @@ function renderSubscriptions(){
   const q=($('subSearch').value||'').trim().toLowerCase(),filtered=invoices.filter(x=>[x.invoiceNo,x.customer,x.phone,x.plan].join(' ').toLowerCase().includes(q));
   $('subInvoiceList').innerHTML=filtered.length?`<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>المشترك</th><th>الهاتف</th><th>الاشتراك</th><th>الفترة</th><th>القيمة</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${filtered.map(x=>{const paid=payments.filter(p=>p.invoiceId===x.id).reduce((a,p)=>a+(+p.amount||0),0),due=subscriptionDue(x);return `<tr><td>${esc(x.invoiceNo)}</td><td>${esc(x.customer)}</td><td>${esc(x.phone||'-')}</td><td>${esc(x.plan)}</td><td>${esc(x.startDate)} — ${esc(x.endDate||'-')}</td><td>${money(x.amount)}</td><td>${money(paid)}</td><td>${money(due)}</td><td>${due<=0?'مسدد':paid>0?'مدفوع جزئيًا':'غير مسدد'}</td><td><button class="btn small" onclick="viewSubscription('${x.id}')">عرض</button> <button class="btn small" onclick="printSubscription('${x.id}')">طباعة</button> <button class="btn small" onclick="editSubscription('${x.id}')">تعديل</button> <button class="btn red small" onclick="deleteSubscription('${x.id}')">حذف</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير اشتراك</div>';
 }
-$('subSave').addEventListener('click',saveSubscriptionInvoice);$('subCancelEdit').addEventListener('click',clearSubscriptionForm);$('subCollectSave').addEventListener('click',collectSubscriptionPayment);$('subSearch').addEventListener('input',renderSubscriptions);
+const subSaveButton=$('subSave');
+if(subSaveButton){
+  subSaveButton.type='button';
+  subSaveButton.onclick=function(ev){
+    if(ev){ev.preventDefault();ev.stopPropagation();}
+    try{saveSubscriptionInvoice()}
+    catch(err){console.error('Subscription invoice save failed:',err);alert('تعذر حفظ فاتورة الاشتراك: '+(err&&err.message?err.message:'خطأ غير معروف'));}
+  };
+}
+$('subCancelEdit').onclick=clearSubscriptionForm;
+$('subCollectSave').onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation();}try{collectSubscriptionPayment()}catch(err){console.error(err);alert('تعذر تسجيل التحصيل: '+(err.message||'خطأ غير معروف'));}};
+$('subSearch').addEventListener('input',renderSubscriptions);
 $('subStart').value=today();$('subCollectDate').value=today();
 window.viewSubscription=viewSubscription;window.printSubscription=printSubscription;window.editSubscription=editSubscription;window.deleteSubscription=deleteSubscription;
 
