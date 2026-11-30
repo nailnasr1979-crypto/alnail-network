@@ -260,6 +260,7 @@ th{background:#eff6ff !important;color:#1e3a8a !important}
 <button data-page="grocers">إدارة البقالات</button>
 <button data-page="cashbox">الصندوق والتحصيل</button>
 <button data-page="expenses">المصروفات</button>
+<button data-page="subscriptions">فواتير الاشتراكات</button>
 <button data-page="equipment">الأجهزة والمستلزمات</button>
 <button data-page="reports">التقارير</button>
 <button data-page="settings">الإعدادات</button>
@@ -414,6 +415,47 @@ th{background:#eff6ff !important;color:#1e3a8a !important}
   </div>
 </section>
 
+<section id="subscriptions" class="page">
+  <div class="homeWelcome"><div><span class="welcomeEyebrow">اشتراكات الشبكة</span><h2>فواتير الاشتراكات</h2><p>إنشاء فاتورة اشتراك ومتابعة مدة الاشتراك والمدفوع والمتبقي</p></div><div class="welcomeMark" aria-hidden="true">♧</div></div>
+  <div class="grid dashboardGrid" style="margin-bottom:14px">
+    <div class="card metric"><small>إجمالي قيمة الاشتراكات</small><strong id="subTotal">0</strong><div class="muted">قيمة الفواتير المسجلة</div></div>
+    <div class="card metric"><small>المبلغ المحصّل</small><strong id="subPaid">0</strong><div class="muted">المدفوع فعليًا</div></div>
+    <div class="card metric"><small>المتبقي للتحصيل</small><strong id="subDue">0</strong><div class="muted">أرصدة الاشتراكات</div></div>
+    <div class="card metric"><small>عدد الفواتير</small><strong id="subCount">0</strong><div class="muted">فواتير الاشتراك</div></div>
+  </div>
+  <div class="panel">
+    <h2 id="subFormTitle">إنشاء فاتورة اشتراك جديدة</h2>
+    <div class="row">
+      <div class="field"><label>اسم المشترك</label><input id="subCustomer" placeholder="اسم العميل أو المشترك"></div>
+      <div class="field"><label>رقم الهاتف</label><input id="subPhone" inputmode="tel" placeholder="رقم التواصل"></div>
+      <div class="field"><label>نوع / وصف الاشتراك</label><input id="subPlan" placeholder="اشتراك إنترنت، تجديد، تركيب..."></div>
+      <div class="field"><label>رقم الفاتورة</label><input id="subInvoiceNo" placeholder="يُنشأ تلقائيًا إذا تركته فارغًا"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>بداية الاشتراك</label><input id="subStart" type="date"></div>
+      <div class="field"><label>نهاية الاشتراك</label><input id="subEnd" type="date"></div>
+      <div class="field"><label>قيمة الاشتراك</label><input id="subAmount" type="number" min="0" step="any" placeholder="0"></div>
+      <div class="field"><label>المبلغ المدفوع الآن</label><input id="subInitialPaid" type="number" min="0" step="any" value="0"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>طريقة الدفع</label><select id="subPayMethod"><option value="cash">نقدًا</option><option value="credit">آجل</option></select></div>
+      <div class="field"><label>ملاحظات</label><input id="subNotes" placeholder="ملاحظات على الاشتراك"></div>
+    </div>
+    <div class="actions"><button class="btn green" id="subSave" type="button">حفظ وإنشاء الفاتورة</button><button class="btn secondary" id="subCancelEdit" type="button" style="display:none">إلغاء التعديل</button></div>
+  </div>
+  <div class="panel">
+    <h2>تسجيل تحصيل على فاتورة اشتراك</h2>
+    <div class="row">
+      <div class="field"><label>فاتورة الاشتراك</label><select id="subCollectInvoice"><option value="">اختر الفاتورة</option></select></div>
+      <div class="field"><label>المبلغ المحصّل</label><input id="subCollectAmount" type="number" min="0.01" step="any" placeholder="0"></div>
+      <div class="field"><label>تاريخ التحصيل</label><input id="subCollectDate" type="date"></div>
+      <div class="field"><label>طريقة التحصيل</label><select id="subCollectMethod"><option value="cash">نقدًا</option></select></div>
+      <div class="field"><label>&nbsp;</label><button class="btn" id="subCollectSave" type="button">تسجيل التحصيل</button></div>
+    </div>
+  </div>
+  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>سجل فواتير الاشتراكات</h2><input id="subSearch" placeholder="بحث باسم المشترك أو الهاتف أو رقم الفاتورة" style="max-width:360px"></div><div id="subInvoiceList"></div></div>
+</section>
+
 <section id="reports" class="page">
 <div class="panel"><h2>ملخص الحسابات</h2><div id="reportSummary"></div></div>
 <div class="panel"><h2>حركة المخزون</h2><div id="stockReport"></div></div>
@@ -537,7 +579,7 @@ setInterval(pollCloudChanges,6000);
 $('cloudImportBtn').addEventListener('click',async()=>{const f=$('cloudBackupImport').files[0];if(!f){cloudMessage('اختر ملف النسخة الاحتياطية أولاً.',true);return}try{const d=JSON.parse(await f.text());if(!d.items||!d.invoices)throw new Error('ملف النسخة لا يبدو نسخة شبكة النائل');localStorage.setItem(KEY+'_precloud_backup',localStorage.getItem(KEY)||'{}');db=d;localStorage.setItem(KEY,JSON.stringify(db));cloudMessage('تم استيراد النسخة محلياً. الآن سجّل الدخول لرفعها إلى السحابة.')}catch(err){cloudMessage(err.message||'تعذر قراءة النسخة الاحتياطية.',true)}});
 $('cloudLoginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('cloudLoginBtn');btn.disabled=true;btn.textContent='جارٍ تسجيل الدخول...';cloudMessage('');try{const {data,error}=await cloudClient.auth.signInWithPassword({email:$('cloudEmail').value.trim(),password:$('cloudPassword').value});if(error)throw error;await finishCloudLogin(data.user)}catch(err){cloudMessage(err.message||'فشل تسجيل الدخول. تحقق من البريد وكلمة المرور.',true)}finally{btn.disabled=false;btn.textContent='تسجيل الدخول والمزامنة'}});
 
-function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='invoices')renderInvoices();if(page==='items')renderItems();if(page==='expenses')renderExpenses();if(page==='reports')renderReports();if(page==='grocers')renderGrocers();if(page==='cashbox')renderCashbox();window.scrollTo(0,0)}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='invoices')renderInvoices();if(page==='items')renderItems();if(page==='expenses')renderExpenses();if(page==='subscriptions')renderSubscriptions();if(page==='reports')renderReports();if(page==='grocers')renderGrocers();if(page==='cashbox')renderCashbox();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 function itemOptions(selected=''){return '<option value="">اختر الصنف</option>'+db.items.map(i=>`<option value="${esc(i.id)}" ${i.id===selected?'selected':''}>${esc(i.name)} (${esc(i.code)})</option>`).join('')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -776,7 +818,7 @@ function renderCustomerStatement(name){let box=$('customerStatement');if(!box)re
 $('payCustomer').oninput=()=>{let n=$('payCustomer').value.trim();$('customerDueHint').textContent=n?'الدين المتبقي على '+n+': '+money(customerDue(n)):'';$('statementCustomer').value=n;renderCustomerStatement(n)};
 $('statementCustomer').oninput=()=>renderCustomerStatement($('statementCustomer').value.trim());
 $('saveCashMove').onclick=()=>{let amount=+$('cashAmount').value||0;if(amount<=0){alert('أدخل مبلغاً صحيحاً');return}db.cashMoves.unshift({id:'M'+Date.now(),type:$('cashType').value,date:$('cashDate').value||today(),desc:$('cashDesc').value.trim(),amount});saveDB();$('cashDesc').value='';$('cashAmount').value=''};
-function cashTotals(){let cashSales=db.invoices.filter(x=>x.pay==='cash'||(+x.payableOffset||0)>0).reduce((a,x)=>a+(x.cashReceived!==undefined?+x.cashReceived:Math.max(0,(+x.total||0)-(+x.payableOffset||0))),0),collected=db.payments.reduce((a,x)=>a+(+x.amount||0),0),expenses=db.expenses.reduce((a,x)=>a+(+x.amount||0),0),ins=db.cashMoves.filter(x=>x.type==='in').reduce((a,x)=>a+x.amount,0),outs=db.cashMoves.filter(x=>x.type==='out').reduce((a,x)=>a+x.amount,0),grocerDebtPaid=(db.grocerDebtPayments||[]).reduce((a,x)=>a+(+x.amount||0),0),equipmentPaid=(db.equipmentPayments||[]).reduce((a,x)=>a+(+x.amount||0),0),bankOut=db.bankTransfers.filter(x=>x.direction==='toBank').reduce((a,x)=>a+(+x.amount||0),0),bankIn=db.bankTransfers.filter(x=>x.direction==='toCash').reduce((a,x)=>a+(+x.amount||0),0);return {balance:(+db.settings.openingCash||0)+cashSales+collected+ins+bankIn-expenses-outs-grocerDebtPaid-equipmentPaid-bankOut,collected,manual:ins-outs-grocerDebtPaid+bankIn-bankOut}}
+function cashTotals(){let cashSales=db.invoices.filter(x=>x.pay==='cash'||(+x.payableOffset||0)>0).reduce((a,x)=>a+(x.cashReceived!==undefined?+x.cashReceived:Math.max(0,(+x.total||0)-(+x.payableOffset||0))),0),collected=db.payments.reduce((a,x)=>a+(+x.amount||0),0),expenses=db.expenses.reduce((a,x)=>a+(+x.amount||0),0),ins=db.cashMoves.filter(x=>x.type==='in').reduce((a,x)=>a+x.amount,0),outs=db.cashMoves.filter(x=>x.type==='out').reduce((a,x)=>a+x.amount,0),grocerDebtPaid=(db.grocerDebtPayments||[]).reduce((a,x)=>a+(+x.amount||0),0),equipmentPaid=(db.equipmentPayments||[]).reduce((a,x)=>a+(+x.amount||0),0),subscriptionCash=(db.subscriptionPayments||[]).filter(x=>x.method==='cash').reduce((a,x)=>a+(+x.amount||0),0),bankOut=db.bankTransfers.filter(x=>x.direction==='toBank').reduce((a,x)=>a+(+x.amount||0),0),bankIn=db.bankTransfers.filter(x=>x.direction==='toCash').reduce((a,x)=>a+(+x.amount||0),0);return {balance:(+db.settings.openingCash||0)+cashSales+collected+subscriptionCash+ins+bankIn-expenses-outs-grocerDebtPaid-equipmentPaid-bankOut,collected,manual:ins-outs-grocerDebtPaid+bankIn-bankOut}}
 function bankAccountBalance(id){const a=db.bankAccounts.find(x=>x.id===id);if(!a)return 0;return (+a.opening||0)+db.bankTransfers.filter(x=>x.accountId===id&&x.direction==='toBank').reduce((v,x)=>v+(+x.amount||0),0)-db.bankTransfers.filter(x=>x.accountId===id&&x.direction==='toCash').reduce((v,x)=>v+(+x.amount||0),0)}
 function bankTotals(){return {balance:db.bankAccounts.reduce((v,a)=>v+bankAccountBalance(a.id),0),transferred:db.bankTransfers.filter(x=>x.direction==='toBank').reduce((v,x)=>v+(+x.amount||0),0)}}
 function renderBanking(){const totals=bankTotals();$('bankTotalBalance').textContent=money(totals.balance);$('bankTotalTransferred').textContent=money(totals.transferred);$('bankAccountCount').textContent=db.bankAccounts.length;$('bankAccountList').innerHTML=db.bankAccounts.length?`<div class="tablewrap"><table><tr><th>البنك</th><th>صاحب الحساب</th><th>رقم الحساب</th><th>الرصيد الحالي</th><th>إجراء</th></tr>${db.bankAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.owner||'-')}</td><td>${esc(a.number||'-')}</td><td><b>${money(bankAccountBalance(a.id))}</b></td><td><button class="btn red small" onclick="deleteBankAccount('${a.id}')">حذف</button></td></tr>`).join('')}</table></div>`:'<div class="empty">لم تتم إضافة حسابات بنكية بعد</div>';$('bankTransferAccount').innerHTML='<option value="">اختر الحساب</option>'+db.bankAccounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} — ${esc(a.number||'')}</option>`).join('');$('bankTransferList').innerHTML=db.bankTransfers.length?`<div class="tablewrap"><table><tr><th>التاريخ</th><th>الحساب</th><th>نوع الحركة</th><th>المبلغ</th><th>البيان</th><th>إجراء</th></tr>${[...db.bankTransfers].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>{let a=db.bankAccounts.find(z=>z.id===x.accountId);return `<tr><td>${esc(x.date||'')}</td><td>${esc(a?.name||'حساب محذوف')}</td><td>${x.direction==='toBank'?'ترحيل من الصندوق للبنك':'سحب من البنك للصندوق'}</td><td>${money(x.amount)}</td><td>${esc(x.note||'-')}</td><td><button class="btn red small" onclick="deleteBankTransfer('${x.id}')">حذف / عكس</button></td></tr>`}).join('')}</table></div>`:'<div class="empty">لا توجد تحويلات بنكية مسجلة</div>'}
@@ -784,9 +826,10 @@ $('saveBankAccount').onclick=()=>{let name=$('bankName').value.trim();if(!name){
 $('saveBankTransfer').onclick=()=>{let accountId=$('bankTransferAccount').value,amount=+$('bankTransferAmount').value||0,direction=$('bankTransferDirection').value;if(!accountId){alert('اختر الحساب البنكي');return}if(amount<=0){alert('أدخل مبلغاً صحيحاً');return}if(direction==='toBank'&&amount>cashTotals().balance){alert('رصيد الصندوق لا يكفي لهذا التحويل');return}if(direction==='toCash'&&amount>bankAccountBalance(accountId)){alert('رصيد الحساب البنكي لا يكفي لهذا السحب');return}db.bankTransfers.unshift({id:'BT'+Date.now(),accountId,direction,amount,date:$('bankTransferDate').value||today(),note:$('bankTransferNote').value.trim()});$('bankTransferAmount').value='';$('bankTransferNote').value='';saveDB();alert('تم تسجيل التحويل وتحديث رصيد الصندوق والحساب البنكي')};
 function deleteBankTransfer(id){const x=db.bankTransfers.find(z=>z.id===id);if(!x)return;if(!confirm('حذف التحويل وعكس أثره على رصيد الصندوق والبنك؟'))return;db.bankTransfers=db.bankTransfers.filter(z=>z.id!==id);saveDB()}
 function deleteBankAccount(id){if(db.bankTransfers.some(x=>x.accountId===id)){alert('لا يمكن حذف حساب له تحويلات مسجلة. احذف أو عكس تحويلاته أولاً للمحافظة على السجل.');return}if(!confirm('حذف الحساب البنكي؟'))return;db.bankAccounts=db.bankAccounts.filter(x=>x.id!==id);saveDB()}
-function renderCashbox(){let t=cashTotals(),debt=allCustomerNames().reduce((a,n)=>a+customerDue(n),0);renderBanking();$('cashBalance').textContent=money(t.balance);$('debtBalance').textContent=money(debt);$('collectedTotal').textContent=money(t.collected);$('manualCashTotal').textContent=money(t.manual);let rows=[...db.invoices.filter(x=>(x.pay==='cash'||(+x.payableOffset||0)>0)&&((x.cashReceived!==undefined?+x.cashReceived:Math.max(0,(+x.total||0)-(+x.payableOffset||0)))>0)).map(x=>({...x,amount:x.cashReceived!==undefined?+x.cashReceived:Math.max(0,(+x.total||0)-(+x.payableOffset||0)),kind:(+x.payableOffset||0)>0?'باقي فاتورة بعد مقاصة الدين':'مبيعات فاتورة',flow:'in',desc:(x.customer||'')+' — فاتورة رقم '+x.no})),...db.payments.map(x=>({...x,kind:'تحصيل من بقالة',flow:'in',desc:x.customer})),...(db.grocerDebtPayments||[]).map(x=>({...x,kind:'سداد دين لصاحب بقالة',flow:'out',desc:x.grocer})),...(db.equipmentPayments||[]).map(x=>({...x,kind:'سداد مشتريات أجهزة ومستلزمات',flow:'out',desc:x.supplier+' — '+(x.note||'')})),...db.cashMoves.map(x=>({...x,kind:x.type==='in'?'إيداع نقدي':'سحب نقدي',flow:x.type,desc:x.desc})),...db.bankTransfers.map(x=>({...x,kind:x.direction==='toBank'?'تحويل من الصندوق للبنك':'سحب من البنك للصندوق',flow:x.direction==='toBank'?'out':'in',desc:(db.bankAccounts.find(a=>a.id===x.accountId)?.name||'حساب بنكي')+' '+(x.note||''),id:x.id})),...db.expenses.map(x=>({...x,kind:'مصروف',flow:'out',desc:x.type+' '+(x.desc||'')}))].sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('cashLedger').innerHTML=rows.length?`<div class="tablewrap"><table><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>وارد</th><th>صادر</th><th>إجراء</th></tr>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${x.kind}</td><td>${esc(x.desc||'')}</td><td>${x.flow==='in'?money(x.amount):'-'}</td><td>${x.flow==='out'?money(x.amount):'-'}</td><td>${x.id&&x.id[0]==='R'?`<button class="btn red small" onclick="deletePayment('${x.id}')">حذف</button>`:x.id&&x.id.startsWith('GP')?`<button class="btn red small" onclick="deleteGrocerDebtEntry('${x.id}','payment')">حذف</button>`:x.id&&x.id[0]==='M'?`<button class="btn red small" onclick="deleteCashMove('${x.id}')">حذف</button>`:x.id&&x.id.startsWith('BT')?`<button class="btn red small" onclick="deleteBankTransfer('${x.id}')">حذف / عكس</button>`:'-'}</td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد حركات نقدية</div>'}
+function renderCashbox(){let t=cashTotals(),debt=allCustomerNames().reduce((a,n)=>a+customerDue(n),0);renderBanking();$('cashBalance').textContent=money(t.balance);$('debtBalance').textContent=money(debt);$('collectedTotal').textContent=money(t.collected);$('manualCashTotal').textContent=money(t.manual);let rows=[...db.invoices.filter(x=>(x.pay==='cash'||(+x.payableOffset||0)>0)&&((x.cashReceived!==undefined?+x.cashReceived:Math.max(0,(+x.total||0)-(+x.payableOffset||0)))>0)).map(x=>({...x,amount:x.cashReceived!==undefined?+x.cashReceived:Math.max(0,(+x.total||0)-(+x.payableOffset||0)),kind:(+x.payableOffset||0)>0?'باقي فاتورة بعد مقاصة الدين':'مبيعات فاتورة',flow:'in',desc:(x.customer||'')+' — فاتورة رقم '+x.no})),...db.payments.map(x=>({...x,kind:'تحصيل من بقالة',flow:'in',desc:x.customer})),...(db.grocerDebtPayments||[]).map(x=>({...x,kind:'سداد دين لصاحب بقالة',flow:'out',desc:x.grocer})),...(db.equipmentPayments||[]).map(x=>({...x,kind:'سداد مشتريات أجهزة ومستلزمات',flow:'out',desc:x.supplier+' — '+(x.note||'')})),...(db.subscriptionPayments||[]).filter(x=>x.method==='cash').map(x=>({...x,kind:'تحصيل اشتراك',flow:'in',desc:(db.subscriptionInvoices||[]).find(i=>i.id===x.invoiceId)?.customer+' — فاتورة '+((db.subscriptionInvoices||[]).find(i=>i.id===x.invoiceId)?.invoiceNo||'')})),...db.cashMoves.map(x=>({...x,kind:x.type==='in'?'إيداع نقدي':'سحب نقدي',flow:x.type,desc:x.desc})),...db.bankTransfers.map(x=>({...x,kind:x.direction==='toBank'?'تحويل من الصندوق للبنك':'سحب من البنك للصندوق',flow:x.direction==='toBank'?'out':'in',desc:(db.bankAccounts.find(a=>a.id===x.accountId)?.name||'حساب بنكي')+' '+(x.note||''),id:x.id})),...db.expenses.map(x=>({...x,kind:'مصروف',flow:'out',desc:x.type+' '+(x.desc||'')}))].sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('cashLedger').innerHTML=rows.length?`<div class="tablewrap"><table><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>وارد</th><th>صادر</th><th>إجراء</th></tr>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${x.kind}</td><td>${esc(x.desc||'')}</td><td>${x.flow==='in'?money(x.amount):'-'}</td><td>${x.flow==='out'?money(x.amount):'-'}</td><td>${x.id&&x.id[0]==='R'?`<button class="btn red small" onclick="deletePayment('${x.id}')">حذف</button>`:x.id&&x.id.startsWith('GP')?`<button class="btn red small" onclick="deleteGrocerDebtEntry('${x.id}','payment')">حذف</button>`:x.id&&x.id[0]==='M'?`<button class="btn red small" onclick="deleteCashMove('${x.id}')">حذف</button>`:x.id&&x.id.startsWith('BT')?`<button class="btn red small" onclick="deleteBankTransfer('${x.id}')">حذف / عكس</button>`:'-'}</td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد حركات نقدية</div>'}
 function deletePayment(id){if(confirm('حذف التحصيل؟ سيعاد احتساب الدين والصندوق تلقائياً.')){db.payments=db.payments.filter(x=>x.id!==id);saveDB()}}
 function deleteCashMove(id){if(confirm('حذف الحركة النقدية؟')){db.cashMoves=db.cashMoves.filter(x=>x.id!==id);saveDB()}}
+db.expenses=Array.isArray(db.expenses)?db.expenses:[];
 let editingExpenseId=null;
 function expenseMoney(n){return money(+n||0)}
 function clearExpenseForm(){
@@ -829,7 +872,11 @@ function saveExpenseRecord(){
   }else db.expenses.unshift(record);
   saveDB();clearExpenseForm();alert('تم حفظ المصروف وتحديث الحسابات.');
 }
-$('saveExpense').onclick=saveExpenseRecord;
+$('saveExpense').type='button';
+$('saveExpense').onclick=function(ev){
+  if(ev)ev.preventDefault();
+  try{saveExpenseRecord()}catch(err){console.error('Expense save error',err);alert('تعذر حفظ المصروف: '+(err&&err.message?err.message:'خطأ غير معروف'))}
+};
 $('cancelExpenseEdit').onclick=clearExpenseForm;
 $('expenseSearch').addEventListener('input',renderExpenses);
 function renderExpenses(){
@@ -969,7 +1016,80 @@ function refreshSettings(){$('rateCash').value=db.settings.cash;$('rateCredit').
 $('saveSettings').onclick=()=>{db.settings={...db.settings,cash:+$('rateCash').value||0,credit:+$('rateCredit').value||0,openingCash:+$('openingCash').value||0,name:$('businessName').value||'شبكة النائل',currency:$('currency').value||'ريال يمني'};saveDB();alert('تم حفظ الإعدادات')};
 $('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='نسخة-احتياطية-شبكة-النائل.json';a.click();URL.revokeObjectURL(a.href)};
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.items||!d.invoices)throw 0;if(confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. متابعة؟')){db=d;saveDB();refreshSettings();alert('تمت استعادة النسخة')}}catch{alert('ملف النسخة الاحتياطية غير صالح')}e.target.value=''};
-function refreshAll(){refreshHome();renderInvoices();renderItems();renderExpenses();renderReports();refreshSettings();refreshGrocerOptions();if($('grocerList'))renderGrocers();if($('cashLedger'))renderCashbox();if($('grocerDebtSummary'))renderGrocerDebts();if($('statementCustomer')&&$('statementCustomer').value)renderCustomerStatement($('statementCustomer').value.trim())}
+
+// Subscription invoices: payments are ledger entries and affect the cashbox only when paid in cash.
+db.subscriptionInvoices=Array.isArray(db.subscriptionInvoices)?db.subscriptionInvoices:[];
+db.subscriptionPayments=Array.isArray(db.subscriptionPayments)?db.subscriptionPayments:[];
+let editingSubscriptionId=null;
+function subscriptionDue(inv){return Math.max(0,(+inv.amount||0)-db.subscriptionPayments.filter(p=>p.invoiceId===inv.id).reduce((a,p)=>a+(+p.amount||0),0))}
+function clearSubscriptionForm(){
+  editingSubscriptionId=null;
+  ['subCustomer','subPhone','subPlan','subInvoiceNo','subAmount','subInitialPaid','subNotes'].forEach(id=>$(id).value='');
+  $('subStart').value=today();$('subEnd').value='';$('subPayMethod').value='cash';
+  $('subSave').textContent='حفظ وإنشاء الفاتورة';$('subFormTitle').textContent='إنشاء فاتورة اشتراك جديدة';$('subCancelEdit').style.display='none';
+}
+function saveSubscriptionInvoice(){
+  const customer=$('subCustomer').value.trim(),plan=$('subPlan').value.trim(),amount=+$('subAmount').value||0,initialPaid=+$('subInitialPaid').value||0;
+  if(!customer){alert('أدخل اسم المشترك');return}
+  if(!plan){alert('أدخل نوع أو وصف الاشتراك');return}
+  if(amount<=0){alert('أدخل قيمة اشتراك صحيحة');return}
+  if(initialPaid<0||initialPaid>amount){alert('المبلغ المدفوع يجب ألا يتجاوز قيمة الاشتراك');return}
+  const id=editingSubscriptionId||'SI'+Date.now();
+  const old=editingSubscriptionId?db.subscriptionInvoices.find(x=>x.id===editingSubscriptionId):null;
+  if(editingSubscriptionId&&!old){alert('تعذر العثور على الفاتورة');return}
+  const previousPaid=old?db.subscriptionPayments.filter(p=>p.invoiceId===id).reduce((a,p)=>a+(+p.amount||0),0):0;
+  if(editingSubscriptionId&&initialPaid!==previousPaid){alert('لتعديل المبالغ استخدم قسم تسجيل التحصيل حتى يبقى كشف الصندوق صحيحًا. قيمة المدفوع في الفاتورة للعرض فقط.');return}
+  const inv={id,invoiceNo:$('subInvoiceNo').value.trim()||(old?.invoiceNo||('SUB-'+Date.now().toString().slice(-7))),customer,phone:$('subPhone').value.trim(),plan,startDate:$('subStart').value||today(),endDate:$('subEnd').value||'',amount,method:$('subPayMethod').value,notes:$('subNotes').value.trim(),createdAt:old?.createdAt||new Date().toISOString()};
+  if(old)db.subscriptionInvoices[db.subscriptionInvoices.findIndex(x=>x.id===id)]=inv;else db.subscriptionInvoices.unshift(inv);
+  if(!old&&initialPaid>0)db.subscriptionPayments.unshift({id:'SP'+Date.now(),invoiceId:id,amount:initialPaid,date:today(),method:'cash',note:'دفعة عند إنشاء الفاتورة'});
+  saveDB();clearSubscriptionForm();alert('تم حفظ فاتورة الاشتراك.');
+}
+function collectSubscriptionPayment(){
+  const id=$('subCollectInvoice').value,amount=+$('subCollectAmount').value||0,inv=db.subscriptionInvoices.find(x=>x.id===id);
+  if(!inv||amount<=0){alert('اختر فاتورة وأدخل مبلغ تحصيل صحيح');return}
+  if(amount>subscriptionDue(inv)){alert('المبلغ أكبر من المتبقي على الفاتورة');return}
+  db.subscriptionPayments.unshift({id:'SP'+Date.now(),invoiceId:id,amount,date:$('subCollectDate').value||today(),method:'cash',note:'تحصيل اشتراك'});
+  saveDB();$('subCollectAmount').value='';alert('تم تسجيل التحصيل وتحديث الصندوق ورصيد الفاتورة.');
+}
+function viewSubscription(id){
+  const x=db.subscriptionInvoices.find(v=>v.id===id);if(!x)return;
+  const paid=db.subscriptionPayments.filter(p=>p.invoiceId===id).reduce((a,p)=>a+(+p.amount||0),0);
+  alert(`فاتورة اشتراك ${x.invoiceNo}\\nالمشترك: ${x.customer}\\nالهاتف: ${x.phone||'-'}\\nالاشتراك: ${x.plan}\\nالفترة: ${x.startDate} إلى ${x.endDate||'-'}\\nالقيمة: ${money(x.amount)}\\nالمدفوع: ${money(paid)}\\nالمتبقي: ${money(subscriptionDue(x))}\\nملاحظات: ${x.notes||'-'}`);
+}
+function printSubscription(id){
+  const x=db.subscriptionInvoices.find(v=>v.id===id);if(!x)return;
+  const paid=db.subscriptionPayments.filter(p=>p.invoiceId===id).reduce((a,p)=>a+(+p.amount||0),0);
+  const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الفاتورة');return}
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>فاتورة اشتراك ${esc(x.invoiceNo)}</title><style>body{font-family:Arial;padding:30px;color:#172554}h1{color:#1d4ed8}.box{border:1px solid #ddd;border-radius:12px;padding:18px;margin:12px 0}table{width:100%;border-collapse:collapse}td{padding:10px;border-bottom:1px solid #ddd}</style><h1>شبكة النائل — فاتورة اشتراك</h1><div class="box"><b>رقم الفاتورة:</b> ${esc(x.invoiceNo)}<br><b>التاريخ:</b> ${esc(x.startDate)}<br><b>اسم المشترك:</b> ${esc(x.customer)}<br><b>الهاتف:</b> ${esc(x.phone||'-')}</div><div class="box"><b>نوع الاشتراك:</b> ${esc(x.plan)}<br><b>من:</b> ${esc(x.startDate)} <b>إلى:</b> ${esc(x.endDate||'-')}</div><table><tr><td>قيمة الاشتراك</td><td>${money(x.amount)}</td></tr><tr><td>المدفوع</td><td>${money(paid)}</td></tr><tr><td>المتبقي</td><td>${money(subscriptionDue(x))}</td></tr></table><p>${esc(x.notes||'')}</p><script>window.onload=()=>window.print()<\/script></html>`);
+  w.document.close();
+}
+function editSubscription(id){
+  const x=db.subscriptionInvoices.find(v=>v.id===id);if(!x)return;
+  editingSubscriptionId=id;$('subCustomer').value=x.customer;$('subPhone').value=x.phone||'';$('subPlan').value=x.plan;$('subInvoiceNo').value=x.invoiceNo;$('subStart').value=x.startDate;$('subEnd').value=x.endDate||'';$('subAmount').value=x.amount;$('subInitialPaid').value=db.subscriptionPayments.filter(p=>p.invoiceId===id).reduce((a,p)=>a+(+p.amount||0),0);$('subPayMethod').value=x.method||'cash';$('subNotes').value=x.notes||'';
+  $('subSave').textContent='حفظ تعديل الفاتورة';$('subFormTitle').textContent='تعديل فاتورة الاشتراك';$('subCancelEdit').style.display='inline-flex';$('subCustomer').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function deleteSubscription(id){
+  const x=db.subscriptionInvoices.find(v=>v.id===id);if(!x)return;
+  if(!confirm('حذف فاتورة الاشتراك؟ سيتم حذف تحصيلاتها المرتبطة وعكس أثرها من الصندوق.'))return;
+  db.subscriptionInvoices=db.subscriptionInvoices.filter(v=>v.id!==id);db.subscriptionPayments=db.subscriptionPayments.filter(p=>p.invoiceId!==id);saveDB();
+}
+function renderSubscriptions(){
+  if(!$('subInvoiceList'))return;
+  const invoices=db.subscriptionInvoices||[],payments=db.subscriptionPayments||[];
+  $('subTotal').textContent=money(invoices.reduce((a,x)=>a+(+x.amount||0),0));
+  $('subPaid').textContent=money(payments.reduce((a,x)=>a+(+x.amount||0),0));
+  $('subDue').textContent=money(invoices.reduce((a,x)=>a+subscriptionDue(x),0));$('subCount').textContent=invoices.length;
+  const select=$('subCollectInvoice'),old=select.value;
+  select.innerHTML='<option value="">اختر الفاتورة</option>'+invoices.filter(x=>subscriptionDue(x)>0).map(x=>`<option value="${x.id}">${esc(x.invoiceNo)} — ${esc(x.customer)} — متبقي ${money(subscriptionDue(x))}</option>`).join('');
+  if([...select.options].some(o=>o.value===old))select.value=old;
+  const q=($('subSearch').value||'').trim().toLowerCase(),filtered=invoices.filter(x=>[x.invoiceNo,x.customer,x.phone,x.plan].join(' ').toLowerCase().includes(q));
+  $('subInvoiceList').innerHTML=filtered.length?`<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>المشترك</th><th>الهاتف</th><th>الاشتراك</th><th>الفترة</th><th>القيمة</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${filtered.map(x=>{const paid=payments.filter(p=>p.invoiceId===x.id).reduce((a,p)=>a+(+p.amount||0),0),due=subscriptionDue(x);return `<tr><td>${esc(x.invoiceNo)}</td><td>${esc(x.customer)}</td><td>${esc(x.phone||'-')}</td><td>${esc(x.plan)}</td><td>${esc(x.startDate)} — ${esc(x.endDate||'-')}</td><td>${money(x.amount)}</td><td>${money(paid)}</td><td>${money(due)}</td><td>${due<=0?'مسدد':paid>0?'مدفوع جزئيًا':'غير مسدد'}</td><td><button class="btn small" onclick="viewSubscription('${x.id}')">عرض</button> <button class="btn small" onclick="printSubscription('${x.id}')">طباعة</button> <button class="btn small" onclick="editSubscription('${x.id}')">تعديل</button> <button class="btn red small" onclick="deleteSubscription('${x.id}')">حذف</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير اشتراك</div>';
+}
+$('subSave').addEventListener('click',saveSubscriptionInvoice);$('subCancelEdit').addEventListener('click',clearSubscriptionForm);$('subCollectSave').addEventListener('click',collectSubscriptionPayment);$('subSearch').addEventListener('input',renderSubscriptions);
+$('subStart').value=today();$('subCollectDate').value=today();
+window.viewSubscription=viewSubscription;window.printSubscription=printSubscription;window.editSubscription=editSubscription;window.deleteSubscription=deleteSubscription;
+
+function refreshAll(){refreshHome();renderInvoices();renderItems();renderExpenses();renderSubscriptions();renderReports();refreshSettings();refreshGrocerOptions();if($('grocerList'))renderGrocers();if($('cashLedger'))renderCashbox();if($('grocerDebtSummary'))renderGrocerDebts();if($('statementCustomer')&&$('statementCustomer').value)renderCustomerStatement($('statementCustomer').value.trim())}
 $('invDate').value=today();$('expDate').value=today();$('payDate').value=today();$('cashDate').value=today();$('bankTransferDate').value=today();clearInvoice();refreshAll();
 const DAILY_BACKUP_DB='nail_network_daily_backups_v1',DAILY_BACKUP_STORE='snapshots';
 function openDailyBackupDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('المتصفح لا يدعم النسخ المحلية'));return}let r=indexedDB.open(DAILY_BACKUP_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DAILY_BACKUP_STORE))r.result.createObjectStore(DAILY_BACKUP_STORE,{keyPath:'date'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
