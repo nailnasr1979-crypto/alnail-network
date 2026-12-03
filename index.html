@@ -1579,31 +1579,81 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('cont
       s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل مكتبة إنشاء PDF. تحقق من اتصال الإنترنت.'));document.head.appendChild(s);
     });
   }
+  function normalizeWhatsAppPhone(raw){
+    let n=String(raw||'').replace(/[^\d]/g,'');
+    if(n.startsWith('00'))n=n.slice(2);
+    if(n.startsWith('0'))n=n.slice(1);
+    // Yemen mobile numbers are normally 9 digits; add country code when omitted.
+    if(n.length===9)n='967'+n;
+    return n;
+  }
+  function invoiceDateForFile(v){
+    v=String(v||'').trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
+    if(/^\d{2}\/\d{2}\/\d{4}$/.test(v)){const a=v.split('/');return a[2]+'-'+a[1]+'-'+a[0]}
+    const d=new Date(v);return isNaN(d)?today():d.toISOString().slice(0,10);
+  }
   async function shareInvoicePdf(id){
     const x=db.invoices.find(v=>v.id===id);if(!x)return;
-    const grocer=db.grocers.find(g=>g.name===x.customer);
-    const phone=(grocer?.phone||'').replace(/[^\d]/g,'');
-    if(!confirm(`هل تريد إنشاء ملف PDF للفاتورة رقم ${x.no} ومشاركته عبر واتساب؟`))return;
+    if(!String(x.customer||'').trim()){
+      const entered=prompt('أدخل اسم صاحب البقالة أو المحل ليظهر في الفاتورة:','');
+      if(entered===null)return;
+      if(!entered.trim()){alert('اسم صاحب البقالة مطلوب قبل تجهيز الفاتورة');return}
+      x.customer=entered.trim();saveDB();
+    }
+    const grocer=db.grocers.find(g=>normalizeGrocerKey(g.name)===normalizeGrocerKey(x.customer));
+    const phone=normalizeWhatsAppPhone(grocer?.phone||'');
+    const date=invoiceDateForFile(x.date);
+    const safeName=String(x.customer||'صاحب البقالة').replace(/[\\/:*?"<>|]/g,'_').replace(/\s+/g,'_');
+    const fileName=`فاتورة_${safeName}_${date}.pdf`;
+    if(!confirm(`سيتم تجهيز فاتورة ${x.no} باسم ${x.customer} بتاريخ ${date} وإعداد واتساب ${phone?'على رقم صاحب البقالة المسجل':'لاختيار جهة الاتصال'}. متابعة؟`))return;
     try{
       await loadPdfLib();
-      const lines=(x.rows||[]).map(r=>`<tr><td>${esc(r.itemName||db.items.find(i=>i.id===r.itemId)?.name||'صنف')}</td><td>${safeNum(r.qty)}</td><td>${money(r.price)}</td><td>${money(safeNum(r.qty)*safeNum(r.price))}</td></tr>`).join('');
+      const ledger=x.pay==='credit'?customerLedger(x.customer||'').invoices.find(z=>z.invoice.id===x.id):null;
+      const status=x.pay==='credit'?(ledger?(ledger.due<=0.001?'مسددة':ledger.paid>0?'مسددة جزئياً':'مستحقة'):'مستحقة'):'مدفوعة';
+      const itemRows=(x.rows||[]).map(r=>{
+        const it=db.items.find(i=>i.id===r.itemId);
+        return `<tr><td>${esc(r.itemName||it?.name||'صنف محذوف')}</td><td>${safeNum(r.qty)}</td><td>${money(r.price)}</td><td>${r.commissionMode==='fixed'?'سعر ثابت بدون عمولة':'نسبة'}</td><td>${r.commissionMode==='fixed'?'—':(r.commissionRate??x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash))+'%'}</td><td><b>${money(safeNum(r.qty)*safeNum(r.price))}</b></td></tr>`;
+      }).join('');
+      const modemRow=(+x.modemRenewal||0)>0?`<tr><td>تجديد اشتراك</td><td>1</td><td>${money(x.modemRenewal)}</td><td>سعر ثابت بدون عمولة</td><td>—</td><td><b>${money(x.modemRenewal)}</b></td></tr>`:'';
+      const supportRows=(x.supportRows||[]).length?`<div class="support-title">✦ دعم مجاني للزبون — كميات مجانية غير داخلة في الحساب</div><table class="support-table"><thead><tr><th>الصنف</th><th>الكمية المجانية</th></tr></thead><tbody>${x.supportRows.map(r=>`<tr><td>${esc(r.itemName||'صنف')}</td><td>${r.qty}</td></tr>`).join('')}</tbody></table>`:'';
+      const logo=`<svg viewBox="0 0 80 80" width="58" height="58" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="35" stroke="#8BE4D3" stroke-width="2.5"/><circle cx="40" cy="40" r="27" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1.5"/><path d="M17 31C30 18 50 18 63 31M23 39C33 29 47 29 57 39M30 47C36 41 44 41 50 47" stroke="#8BE4D3" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="55" r="4.5" fill="#F5C76B"/><path d="M23 61H57" stroke="white" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+      const printCss="\n*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}\n@page{size:A4;margin:10mm}\n:root{--navy:#102a43;--blue:#1769aa;--teal:#087e83;--gold:#d5a84b;--ink:#182b3a;--muted:#617486;--line:#d8e4eb}\nbody{font-family:Tahoma,Arial,sans-serif;color:var(--ink);background:#eaf1f5;padding:22px;margin:0}\n.invoice-sheet{position:relative;overflow:hidden;max-width:850px;margin:0 auto;padding:26px;background:linear-gradient(145deg,#fff 0%,#f5f9fc 62%,#edf5f7 100%);border:1px solid #cbdbe5;border-radius:22px;box-shadow:0 16px 45px #173b5520}\n.invoice-sheet:before{content:\"\";position:absolute;inset:0 0 auto;height:9px;background:linear-gradient(90deg,var(--gold),#f1d58c,var(--teal),var(--blue),var(--navy))}\n.print-head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:25px 24px;margin:0 0 19px;border-radius:17px;color:#fff;background:linear-gradient(120deg,#0d263e 0%,#124b70 55%,#087e83 100%);box-shadow:0 9px 22px #0e3d5b25}\n.brand-side{display:flex;align-items:center;gap:14px}.brand-symbol{width:62px;height:62px;flex:0 0 62px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,#ffffff28,#ffffff0b);border:1px solid #ffffff55;color:#f3d58a;font-size:31px;font-weight:900}.print-head h2{margin:0 0 7px;font-size:25px;letter-spacing:.2px}.print-head p{margin:0;color:#d7e9f0;font-size:12px}.invoice-stamp{min-width:116px;text-align:center;border:1px solid #ffffff65;background:#ffffff13;border-radius:13px;padding:11px 13px}.invoice-stamp b{display:block;color:#f5d98e;font-size:12px;margin-bottom:5px}.invoice-stamp strong{font-size:20px;color:#fff}\n.section-label{display:flex;align-items:center;gap:9px;margin:18px 0 10px;color:#164b68;font-size:14px;font-weight:800}.section-label:after{content:\"\";height:1px;flex:1;background:linear-gradient(90deg,#d8e5eb,transparent)}\n.print-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}.print-meta div{min-height:66px;padding:12px 13px;border-radius:12px;background:linear-gradient(145deg,#fff,#edf5f8);border:1px solid #d9e6eb;box-shadow:0 3px 9px #173b5508;font-size:13px;overflow-wrap:anywhere}.print-meta b{display:block;color:#668092;font-size:10px;margin-bottom:7px;font-weight:700}.print-meta span{font-weight:800;color:#173c55}.pay-chip{display:inline-block;padding:4px 10px;border-radius:30px;background:#dff4ed;color:#08734e;font-weight:800}.pay-chip.credit{background:#fff0d7;color:#98600c}\ntable{width:100%;border-collapse:separate;border-spacing:0;margin:8px 0 17px;overflow:hidden;border:1px solid #d5e2e9;border-radius:12px;background:#fff}th{background:linear-gradient(110deg,#164b70,#176f83);color:#fff;font-weight:800;font-size:12px;padding:13px 10px}td{padding:12px 10px;text-align:center;font-size:12px;border-bottom:1px solid #e4edf1}tbody tr:nth-child(even) td{background:#f0f6f8}tbody tr:last-child td{border-bottom:0}td:first-child{text-align:right;font-weight:700;color:#24485e}\n.support-title{margin:18px 0 8px;padding:11px 14px;border-radius:11px;background:#fff4df;color:#8a5b11;border:1px solid #f0d8a7;font-size:13px;font-weight:800}.support-table th{background:linear-gradient(110deg,#9a6a20,#c08a36)}\n.bottom-layout{display:grid;grid-template-columns:1fr minmax(270px,360px);gap:14px;align-items:stretch;margin-top:8px}.thank-card{padding:17px;border-radius:14px;background:linear-gradient(145deg,#e5f3f4,#f5faf9);border:1px solid #cce2e1;display:flex;flex-direction:column;justify-content:center}.thank-card strong{font-size:15px;color:#145e68;margin-bottom:7px}.thank-card p{font-size:11px;line-height:1.9;color:#58727a;margin:0}.print-total{padding:15px 17px;border-radius:15px;background:linear-gradient(145deg,#102f49,#174e6b);color:#edf7fa;box-shadow:0 8px 18px #12364d22;line-height:2;font-size:12px}.total-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid #ffffff20}.total-row b{color:#fff}.total-row.rate{color:#c7dce5}.print-total .final{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:11px;padding:13px 14px;border-radius:11px;background:linear-gradient(110deg,#e4bd65,#f2d99c);color:#24394a;font-size:15px;font-weight:900}.print-foot{margin-top:20px;padding:12px 5px 0;border-top:1px dashed #b9cbd4;text-align:center;color:#6c8290;font-size:10px}.print-foot b{color:#176477}\n@media(max-width:600px){body{padding:7px}.invoice-sheet{padding:13px;border-radius:14px}.print-head{padding:16px;gap:8px}.brand-symbol{width:46px;height:46px;flex-basis:46px;border-radius:13px;font-size:23px}.print-head h2{font-size:18px}.print-head p{font-size:10px}.invoice-stamp{min-width:83px;padding:8px}.invoice-stamp strong{font-size:16px}.print-meta{grid-template-columns:1fr 1fr;gap:7px}.print-meta div{padding:9px;font-size:11px}.bottom-layout{grid-template-columns:1fr}td,th{padding:8px 5px;font-size:10px}}\n@media print{\n@page{size:A4 portrait;margin:6mm}\nhtml,body{background:#fff!important;padding:0!important;margin:0!important}\nbody{zoom:.82}\n.invoice-sheet{max-width:none;width:100%;min-height:0;margin:0;padding:16px 18px;border:0;border-radius:0;box-shadow:none;break-inside:avoid}\n.print-head{padding:15px 18px;margin-bottom:11px;border-radius:12px;box-shadow:none}\n.brand-symbol{width:48px;height:48px;flex-basis:48px;font-size:25px;border-radius:13px}\n.print-head h2{font-size:21px;margin-bottom:4px}\n.print-head p{font-size:10px}\n.invoice-stamp{padding:8px 10px}\n.invoice-stamp strong{font-size:17px}\n.section-label{margin:11px 0 6px;font-size:12px}\n.print-meta{gap:6px;margin-bottom:10px}\n.print-meta div{min-height:48px;padding:7px 9px;font-size:11px;border-radius:8px;box-shadow:none}\n.print-meta b{font-size:9px;margin-bottom:4px}\ntable{margin:5px 0 10px;border-radius:8px}\nth{font-size:10px;padding:8px 7px}\ntd{font-size:10px;padding:7px 7px}\n.support-title{margin:10px 0 5px;padding:7px 10px;font-size:11px}\n.bottom-layout{gap:9px;margin-top:5px;grid-template-columns:1fr minmax(245px,320px)}\n.thank-card{padding:11px;border-radius:10px}\n.thank-card strong{font-size:12px;margin-bottom:4px}\n.thank-card p{font-size:9px;line-height:1.6}\n.print-total{padding:10px 12px;border-radius:10px;box-shadow:none;font-size:10px;line-height:1.55}\n.total-row{padding:2px 0}\n.print-total .final{margin-top:7px;padding:8px 10px;border-radius:8px;font-size:12px}\n.print-foot{margin-top:11px;padding-top:7px;font-size:9px}\n.print-head,th,.print-total,.print-total .final,.invoice-sheet:before{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}\n.print-meta div,tbody tr:nth-child(even) td,.thank-card,.support-title{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}\ntable{break-inside:auto}\ntr{break-inside:avoid;break-after:auto}\n.print-foot{break-inside:avoid}\n}\n";
       const node=document.createElement('div');
-      node.dir='rtl';node.style.cssText='width:760px;padding:28px;background:#fff;color:#111;font-family:Tahoma,Arial;line-height:1.7';
-      node.innerHTML=`<div style="border-bottom:3px solid #1d4ed8;padding-bottom:14px;margin-bottom:18px"><h1 style="margin:0;color:#1d4ed8">${esc(db.settings.name||'شبكة النائل')}</h1><b>فاتورة مبيعات</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px"><div>رقم الفاتورة: <b>${esc(x.no)}</b></div><div>التاريخ: <b>${esc(x.date)}</b></div><div>البقالة: <b>${esc(x.customer||'-')}</b></div><div>طريقة الدفع: <b>${x.pay==='credit'?'آجل':'نقدي'}</b></div></div><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#eff6ff"><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${lines}</tbody></table><div style="margin-top:18px;border-top:1px solid #ddd;padding-top:12px"><div>الإجمالي قبل العمولة: <b>${money(x.sub)}</b></div><div>العمولة: <b>${money(x.commission)}</b></div><div style="font-size:20px;color:#1d4ed8">المطلوب: <b>${money(x.total)}</b></div></div><p style="margin-top:26px;color:#555">شكراً لتعاملكم مع ${esc(db.settings.name||'شبكة النائل')}</p>`;
+      node.dir='rtl';
+      node.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#eaf1f5;z-index:-1';
+      node.innerHTML=`<style>${printCss}</style><main class="invoice-sheet">
+<header class="print-head"><div class="brand-side"><div class="brand-symbol" style="padding:0;overflow:hidden">${logo}</div><div><h2>${esc(db.settings.name||'شبكة النائل')}</h2><p>AL-NAIL NETWORK · النظام المحاسبي الذكي</p><p>نظام المبيعات وإدارة الشبكة • فاتورة مبيعات رسمية</p></div></div><div class="invoice-stamp"><b>رقم الفاتورة</b><strong>${esc(x.no)}</strong></div></header>
+<div class="section-label">بيانات الفاتورة والعميل</div><div class="print-meta"><div><b>تاريخ الإصدار</b><span>${esc(x.date||date)}</span></div><div><b>العميل / البقالة</b><span>${esc(String(x.customer||'').trim())}</span></div><div><b>طريقة الدفع</b><span class="pay-chip ${x.pay==='credit'?'credit':''}">${x.pay==='credit'?'آجل':'نقدي'}</span></div><div><b>حالة الحساب</b><span>${status}</span></div><div><b>نسبة العمولة</b><span>${x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash)}%</span></div><div><b>ملاحظات</b><span>${esc(x.notes||'لا توجد ملاحظات')}</span></div></div>
+<div class="section-label">تفاصيل الأصناف</div><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>طريقة الحساب</th><th>النسبة</th><th>الإجمالي</th></tr></thead><tbody>${itemRows}${modemRow||'<tr><td colspan="6">لا توجد أصناف</td></tr>'}</tbody></table>${supportRows}
+<div class="bottom-layout"><aside class="thank-card"><strong>شكراً لاختياركم شبكة النائل</strong><p>نسعد بخدمتكم دائماً، ونتمنى لكم تجربة مميزة واتصالاً أسرع وأفضل.<br>يرجى الاحتفاظ بهذه الفاتورة للرجوع إليها عند الحاجة.</p></aside><section class="print-total"><div class="total-row"><span>إجمالي الأصناف</span><b>${money(x.sub)}</b></div><div class="total-row"><span>الخصم</span><b>${money(x.discount)}</b></div><div class="total-row rate"><span>نسبة العمولة</span><b>${x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash)}%</b></div><div class="total-row"><span>العمولة</span><b>${money(x.commission)}</b></div><div class="final"><span>الإجمالي النهائي</span><span>${money(x.total)}</span></div></section></div>
+<footer class="print-foot"><b>شبكة النائل</b> • فاتورة إلكترونية صادرة من النظام المحاسبي • شكراً لثقتكم بنا</footer></main>`;
       document.body.appendChild(node);
-      const blob=await window.html2pdf().set({margin:8,filename:`فاتورة_${x.no}.pdf`,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(node).outputPdf('blob');
+      const blob=await window.html2pdf().set({
+        margin:[6,6,6,6],filename:fileName,
+        image:{type:'jpeg',quality:.98},
+        html2canvas:{scale:2,useCORS:true,backgroundColor:'#eaf1f5',logging:false},
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+        pagebreak:{mode:['avoid-all','css','legacy']}
+      }).from(node.querySelector('.invoice-sheet')).outputPdf('blob');
       node.remove();
-      const file=new File([blob],`فاتورة_${x.no}.pdf`,{type:'application/pdf'});
-      const message=`فاتورة رقم ${x.no} من ${db.settings.name||'شبكة النائل'} — ${x.date}`;
-      if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
-        await navigator.share({title:`فاتورة ${x.no}`,text:message,files:[file]});
-      }else{
-        const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-        const wa=phone?`https://wa.me/${phone}?text=${encodeURIComponent(message+'\\nتم تنزيل ملف PDF؛ أرفقه من المحادثة.')}`:`https://wa.me/?text=${encodeURIComponent(message+'\\nأرفق ملف PDF الذي تم تنزيله.')}`;
-        window.open(wa,'_blank');
-        alert('تم تنزيل ملف PDF وفتح واتساب. أرفق الملف الذي تم تنزيله داخل المحادثة ثم أرسله.');
-      }
-    }catch(e){console.error(e);alert('تعذر تجهيز PDF: '+(e.message||'خطأ غير معروف'))}
+      const file=new File([blob],fileName,{type:'application/pdf'});
+      const message=`فاتورة ${x.no} — ${x.customer} — ${date} — ${db.settings.name||'شبكة النائل'}`;
+      // Download the branded PDF first, then open the intended WhatsApp conversation.
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      const wa=phone
+        ?`https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+        :`https://wa.me/?text=${encodeURIComponent(message)}`;
+      window.open(wa,'_blank');
+      alert(phone
+        ?'تم إنشاء الفاتورة الملونة وتنزيلها باسم المحل والتاريخ، وفتح محادثة صاحب البقالة على رقمه المسجل. أرفق ملف PDF الذي تم تنزيله في المحادثة ثم أرسله.'
+        :'تم إنشاء الفاتورة الملونة وتنزيلها باسم المحل والتاريخ، وفتح واتساب لاختيار جهة الاتصال. أرفق ملف PDF الذي تم تنزيله ثم أرسله.');
+    }catch(e){
+      const node=document.querySelector('body > div[style*="left: -12000px"]');if(node)node.remove();
+      console.error(e);alert('تعذر تجهيز PDF: '+(e.message||'خطأ غير معروف'));
+    }
   }
   window.shareInvoicePdf=shareInvoicePdf;
 
