@@ -1637,19 +1637,30 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('cont
         pagebreak:{mode:['avoid-all','css','legacy']}
       }).from(node.querySelector('.invoice-sheet')).outputPdf('blob');
       node.remove();
-      const file=new File([blob],fileName,{type:'application/pdf'});
+      if(!blob || blob.size<100 || blob.type!=='application/pdf')throw new Error('ملف PDF الناتج غير صالح أو فارغ');
+      const signature=new TextDecoder().decode(await blob.slice(0,5).arrayBuffer());
+      if(signature!=='%PDF-')throw new Error('لم يتم إنشاء ملف PDF صحيح');
+      const file=new File([blob],fileName,{type:'application/pdf',lastModified:Date.now()});
       const message=`فاتورة ${x.no} — ${x.customer} — ${date} — ${db.settings.name||'شبكة النائل'}`;
-      // Download the branded PDF first, then open the intended WhatsApp conversation.
-      const url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),60000);
-      const wa=phone
-        ?`https://wa.me/${phone}?text=${encodeURIComponent(message)}`
-        :`https://wa.me/?text=${encodeURIComponent(message)}`;
-      window.open(wa,'_blank');
-      alert(phone
-        ?'تم إنشاء الفاتورة الملونة وتنزيلها باسم المحل والتاريخ، وفتح محادثة صاحب البقالة على رقمه المسجل. أرفق ملف PDF الذي تم تنزيله في المحادثة ثم أرسله.'
-        :'تم إنشاء الفاتورة الملونة وتنزيلها باسم المحل والتاريخ، وفتح واتساب لاختيار جهة الاتصال. أرفق ملف PDF الذي تم تنزيله ثم أرسله.');
+
+      // Prefer the native Android file-share flow: PDF + message are shared together.
+      // Do not open wa.me after this, because that sends only text and loses the attachment.
+      if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:fileName,text:message});
+        alert('تم فتح مشاركة الفاتورة PDF. اختر واتساب العادي من قائمة المشاركة، وستكون الفاتورة مرفقة مع الرسالة. إذا ظهر واتساب الأعمال فتجاهله واختر واتساب العادي.');
+      }else{
+        // Fallback for browsers without file sharing: download a valid PDF and launch
+        // the regular WhatsApp Android package (not WhatsApp Business).
+        const url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download=fileName;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        const encoded=encodeURIComponent(message);
+        const intent=phone
+          ?`intent://send?phone=${phone}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp;end`
+          :`intent://send?text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+        window.location.href=intent;
+        alert('تم إنشاء وتنزيل ملف PDF صحيح. فتحنا واتساب العادي إن كان مثبتاً؛ أرفق ملف PDF الذي تم تنزيله داخل المحادثة ثم أرسله. هذا المتصفح لا يدعم إرفاق الملفات مباشرة.');
+      }
     }catch(e){
       const node=document.querySelector('body > div[style*="left: -12000px"]');if(node)node.remove();
       console.error(e);alert('تعذر تجهيز PDF: '+(e.message||'خطأ غير معروف'));
