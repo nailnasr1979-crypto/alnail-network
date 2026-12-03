@@ -809,11 +809,18 @@ $('addStockEntry').onclick=()=>{let itemId=$('stockItem').value,qty=+$('stockAdd
 function deleteStockMovement(id){let m=db.stockMovements.find(x=>x.id===id);if(!m||!confirm('حذف حركة الإضافة وعكس كميتها من المخزون؟'))return;let it=db.items.find(x=>x.id===m.itemId);if(it){let next=(+it.stock||0)-(+m.qty||0);if(next<0&&!confirm('عكس هذه الحركة سيجعل رصيد الصنف بالسالب بسبب صرف كميات سابقة. هل تريد المتابعة؟'))return;it.stock=next}db.stockMovements=db.stockMovements.filter(x=>x.id!==id);saveDB()}
 function renderStockMovements(){$('stockMovementList').innerHTML=db.stockMovements.length?`<div class="tablewrap"><table><tr><th>التاريخ</th><th>الصنف</th><th>الكمية المضافة</th><th>الرصيد قبل</th><th>الرصيد بعد</th><th>ملاحظات</th><th>إجراء</th></tr>${db.stockMovements.map(m=>`<tr><td>${esc(m.date||'-')}</td><td>${esc(m.itemName||db.items.find(i=>i.id===m.itemId)?.name||'صنف محذوف')}</td><td>${+m.qty||0}</td><td>${m.before??'-'}</td><td>${m.after??'-'}</td><td>${esc(m.note||'-')}</td><td><button class="btn red small" onclick="deleteStockMovement('${m.id}')">حذف وعكس</button></td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد إضافات مخزون مسجلة بعد</div>'}
 function renderItems(){$('itemList').innerHTML=db.items.length?`<div class="tablewrap"><table><tr><th>الكود</th><th>الصنف</th><th>التكلفة</th><th>سعر البيع</th><th>المخزون المتبقي</th><th>الكمية المباعة</th><th>إجراءات</th></tr>${db.items.map(x=>{let qty=db.invoices.reduce((a,inv)=>a+inv.rows.filter(r=>r.itemId===x.id).reduce((b,r)=>b+r.qty,0),0);return `<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${money(x.cost)}</td><td>${money(x.price)}</td><td><b>${+x.stock||0}</b></td><td>${qty}</td><td><button class="btn green small" onclick="viewItem('${x.id}')">عرض</button> <button class="btn small" onclick="editItem('${x.id}')">تعديل</button> <button class="btn red small" onclick="deleteItem('${x.id}')">حذف</button></td></tr>`}).join('')}</table></div>`:'<div class="empty">أضف الأصناف أولاً</div>';refreshStockSelector();renderStockMovements()}
-function customerInvoices(name){return db.invoices.filter(x=>(x.customer||'').trim()===name)}
+function normalizeGrocerKey(value){
+ return String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/[ـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function isCreditInvoice(inv){
+ const value=String(inv.pay??inv.paymentType??inv.payment??'').trim().toLowerCase();
+ return ['credit','deferred','later','اجل','آجل','بالاجل','بالآجل','دين','ذمم','على الحساب'].includes(value) || inv.isCredit===true;
+}
+function customerInvoices(name){const key=normalizeGrocerKey(name);return db.invoices.filter(x=>normalizeGrocerKey(x.customer)===key)}
 function customerLedger(name){
- let invoices=customerInvoices(name).filter(x=>x.pay==='credit').slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+ let invoices=customerInvoices(name).filter(isCreditInvoice).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
  let baseAmount=inv=>Math.max(0,(+inv.total||0)-Math.min(Math.max(0,+inv.total||0),Math.max(0,+inv.payableOffset||0)));
- let payments=db.payments.filter(x=>x.customer===name).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ let payments=db.payments.filter(x=>normalizeGrocerKey(x.customer)===normalizeGrocerKey(name)).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  let remaining=new Map(invoices.map(x=>[x.id,baseAmount(x)])),paidBy=new Map(invoices.map(x=>[x.id,0])),allocations=[];
  payments.forEach(pay=>{let left=+pay.amount||0;for(let inv of invoices){if(left<=0)break;let due=remaining.get(inv.id)||0;if(due<=0)continue;let used=Math.min(due,left);remaining.set(inv.id,due-used);paidBy.set(inv.id,(paidBy.get(inv.id)||0)+used);allocations.push({paymentId:pay.id,invoiceId:inv.id,amount:used,date:pay.date});left-=used;}});
  const totalDue=invoices.reduce((a,x)=>a+baseAmount(x),0),totalCollected=payments.reduce((a,x)=>a+(+x.amount||0),0),totalPaid=allocations.reduce((a,x)=>a+x.amount,0);
@@ -832,7 +839,16 @@ $('savePayment').onclick=()=>{let customer=$('payCustomer').value.trim(),amount=
 $('saveGrocerDebt').onclick=saveGrocerDebt;$('saveGrocerDebtPayment').onclick=saveGrocerDebtPayment;
 $('owedDate').value=today();$('owedPayDate').value=today();
 function renderCustomerStatement(name){let box=$('customerStatement');if(!box)return;if(!name){box.innerHTML='<div class="empty">اختر بقالة لعرض فواتيرها الآجلة والتحصيلات</div>';return}let l=customerLedger(name);box.innerHTML=`<div class="summaryTiles"><div class="summaryTile blue"><small>إجمالي الآجل بعد المقاصة</small><strong>${money(l.totalDue)}</strong></div><div class="summaryTile green"><small>المسدد</small><strong>${money(l.totalPaid)}</strong></div><div class="summaryTile amber"><small>المتبقي</small><strong>${money(l.remaining)}</strong></div><div class="summaryTile purple"><small>رصيد مقدم غير موزع</small><strong>${money(l.advance)}</strong></div></div>${l.invoices.length?`<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>قيمة الآجل</th><th>المسدد</th><th>المتبقي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${l.invoices.map(z=>`<tr><td>${esc(z.invoice.no)}</td><td>${esc(z.invoice.date)}</td><td>${money(z.baseAmount)}</td><td>${money(z.paid)}</td><td><b>${money(z.due)}</b></td><td>${z.due<=.001?'<span class="status">مغلقة / مسددة</span>':z.paid>0?'<span class="status partial">مسددة جزئياً</span>':'<span class="status due">مفتوحة / آجلة</span>'}</td><td><button class="btn small" onclick="viewHomeInvoice('${z.invoice.id}',true)">عرض</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير آجلة لهذا العميل</div>'}<p class="muted">يتم توزيع كل تحصيل تلقائياً على أقدم فاتورة آجلة مستحقة أولاً. بعد سدادها تظهر مغلقة، وأي فاتورة جديدة تبدأ كسجل مستقل للدورة التالية.</p>`}
-$('payCustomer').oninput=()=>{let n=$('payCustomer').value.trim();$('customerDueHint').textContent=n?'الدين المتبقي على '+n+': '+money(customerDue(n)):'';$('statementCustomer').value=n;renderCustomerStatement(n)};
+function refreshSelectedGrocerDue(){
+ const field=$('payCustomer'),name=field.value.trim(),hint=$('customerDueHint');
+ if(!name){hint.textContent='';return}
+ const ledger=customerLedger(name),due=ledger.remaining;
+ hint.textContent='المديونية المتبقية على '+name+': '+money(due)+' (إجمالي الآجل: '+money(ledger.totalDue)+'، المسدد: '+money(ledger.totalPaid)+')';
+ $('statementCustomer').value=name;renderCustomerStatement(name);
+}
+$('payCustomer').addEventListener('input',refreshSelectedGrocerDue);
+$('payCustomer').addEventListener('change',refreshSelectedGrocerDue);
+$('payCustomer').addEventListener('blur',refreshSelectedGrocerDue);
 $('statementCustomer').oninput=()=>renderCustomerStatement($('statementCustomer').value.trim());
 $('saveCashMove').onclick=()=>{let amount=+$('cashAmount').value||0;if(amount<=0){alert('أدخل مبلغاً صحيحاً');return}db.cashMoves.unshift({id:'M'+Date.now(),type:$('cashType').value,date:$('cashDate').value||today(),desc:$('cashDesc').value.trim(),amount});saveDB();$('cashDesc').value='';$('cashAmount').value=''};
 // قيمة الفاتورة التي دخلت الصندوق فعلياً بعد مقاصة المديونية المستحقة لصاحب البقالة.
