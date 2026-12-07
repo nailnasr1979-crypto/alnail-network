@@ -356,7 +356,7 @@ th{background:#eff6ff !important;color:#1e3a8a !important}
 </section>
 <section id="cashbox" class="page">
 <div class="grid"><div class="card metric"><small>رصيد الصندوق الحالي</small><strong id="cashBalance">0</strong></div><div class="card metric"><small>إجمالي الديون المتبقية</small><strong id="debtBalance">0</strong></div><div class="card metric"><small>المبالغ المحصلة</small><strong id="collectedTotal">0</strong></div><div class="card metric"><small>حركة الصندوق اليدوية</small><strong id="manualCashTotal">0</strong></div></div>
-<div class="panel" style="margin-top:14px"><h2>تحصيل مبلغ من بقالة / نقطة بيع</h2><div class="row"><div class="field"><label>البقالة</label><input id="payCustomer" list="grocerOptions" placeholder="اسم البقالة"></div><div class="field"><label>التاريخ</label><input id="payDate" type="date"></div><div class="field"><label>المبلغ المحصل</label><input id="payAmount" type="number" min="0" step="any"></div><div class="field"><label>ملاحظات</label><input id="payNote" placeholder="اختياري"></div></div><div class="actions"><button class="btn green" id="savePayment">تسجيل التحصيل وإضافته للصندوق</button></div><div id="customerDueHint" class="muted"></div></div>
+<div class="panel" style="margin-top:14px"><h2>تحصيل مديونية بقالة وإصدار سند قبض</h2><div class="row"><div class="field"><label>البقالة</label><input id="payCustomer" list="grocerOptions" placeholder="اسم البقالة"></div><div class="field"><label>التاريخ</label><input id="payDate" type="date"></div><div class="field"><label>المبلغ المحصل</label><input id="payAmount" type="number" min="0" step="any"></div><div class="field"><label>ملاحظات</label><input id="payNote" placeholder="اختياري"></div></div><div class="actions"><button class="btn green" id="savePayment">تسجيل السداد وإصدار سند قبض</button></div><div id="customerDueHint" class="muted"></div></div>
 <div class="panel"><h2>لوحة حسابات البقالات: ما لك وما عليك</h2>
 <div class="muted">يعرض إجمالي فواتير الآجل بعد خصم أي مقاصة، والمبالغ التي سددتها كل بقالة، والمتبقي عليها. أي تحصيل يُخصم تلقائياً من أقدم فاتورة آجلة.</div>
 <div id="grocerReceivablesSummary"></div></div>
@@ -835,10 +835,77 @@ $('saveGrocer').onclick=()=>{let id=$('grocerId').value,name=$('grocerName').val
 function editGrocer(id){let g=db.grocers.find(x=>x.id===id);if(!g)return;$('grocerId').value=id;$('grocerName').value=g.name;$('grocerPhone').value=g.phone||'';$('grocerAddress').value=g.address||'';$('grocerNotes').value=g.notes||''}
 function deleteGrocer(id){let g=db.grocers.find(x=>x.id===id);if(!g||!confirm('حذف بيانات البقالة؟ ستبقى الفواتير والتحصيلات محفوظة باسمها.'))return;db.grocers=db.grocers.filter(x=>x.id!==id);saveDB()}
 function renderGrocers(){refreshGrocerOptions();let names=allCustomerNames();$('grocerList').innerHTML=names.length?`<div class="tablewrap"><table><tr><th>البقالة</th><th>الهاتف</th><th>العنوان</th><th>إجمالي الآجل</th><th>المحصل</th><th>المتبقي</th><th>إجراءات</th></tr>${names.map(n=>{let g=db.grocers.find(x=>x.name===n)||{},ledger=customerLedger(n),credit=ledger.totalDue,paid=ledger.totalPaid;return `<tr><td>${esc(n)}</td><td>${esc(g.phone||'-')}</td><td>${esc(g.address||'-')}</td><td>${money(credit)}</td><td>${money(paid)}</td><td><b>${money(ledger.remaining)}</b></td><td>${g.id?`<button class="btn small" onclick="editGrocer('${g.id}')">تعديل</button> <button class="btn red small" onclick="deleteGrocer('${g.id}')">حذف</button>`:'بقالة من فاتورة'}</td></tr>`}).join('')}</table></div>`:'<div class="empty">لا توجد بقالات مسجلة</div>'}
-$('savePayment').onclick=()=>{let customer=$('payCustomer').value.trim(),amount=+$('payAmount').value||0;if(!customer||amount<=0){alert('أدخل اسم البقالة ومبلغاً صحيحاً');return}let ledger=customerLedger(customer),due=ledger.remaining;if(amount>due+0.0001&&!confirm('المبلغ أكبر من الدين المتبقي ('+money(due)+'). سيتم تسجيل الزيادة كرصيد مقدم غير موزع على الفواتير الحالية. متابعة؟'))return;db.payments.unshift({id:'R'+Date.now(),customer,date:$('payDate').value||today(),amount,note:$('payNote').value.trim()});saveDB();$('payAmount').value='';$('payNote').value='';$('customerDueHint').textContent='';$('statementCustomer').value=customer;renderCustomerStatement(customer);alert('تم تسجيل التحصيل وإضافته للصندوق، وأعيد توزيع السداد على أقدم الفواتير الآجلة أولاً')};
+$('savePayment').onclick=()=>{
+ let customer=$('payCustomer').value.trim(),amount=+$('payAmount').value||0;
+ if(!customer||amount<=0){alert('أدخل اسم البقالة ومبلغاً صحيحاً');return}
+ let ledger=customerLedger(customer),due=ledger.remaining;
+ if(amount>due+0.0001&&!confirm('المبلغ أكبر من الدين المتبقي ('+money(due)+'). سيتم تسجيل الزيادة كرصيد مقدم غير موزع على الفواتير الحالية. متابعة؟'))return;
+ const id='R'+Date.now();
+ db.payments.unshift({id,receiptNo:'RC-'+id.slice(1),customer,date:$('payDate').value||today(),amount,note:$('payNote').value.trim(),method:'cash',createdAt:new Date().toISOString()});
+ saveDB();$('payAmount').value='';$('payNote').value='';$('customerDueHint').textContent='';$('statementCustomer').value=customer;
+ renderCustomerStatement(customer);
+ alert('تم تسجيل سند القبض رقم '+db.payments.find(x=>x.id===id).receiptNo+' وإضافته للصندوق، وتوزيع السداد على أقدم الفواتير الآجلة أولاً.');
+};
 $('saveGrocerDebt').onclick=saveGrocerDebt;$('saveGrocerDebtPayment').onclick=saveGrocerDebtPayment;
 $('owedDate').value=today();$('owedPayDate').value=today();
-function renderCustomerStatement(name){let box=$('customerStatement');if(!box)return;if(!name){box.innerHTML='<div class="empty">اختر بقالة لعرض فواتيرها الآجلة والتحصيلات</div>';return}let l=customerLedger(name);box.innerHTML=`<div class="summaryTiles"><div class="summaryTile blue"><small>إجمالي الآجل بعد المقاصة</small><strong>${money(l.totalDue)}</strong></div><div class="summaryTile green"><small>المسدد</small><strong>${money(l.totalPaid)}</strong></div><div class="summaryTile amber"><small>المتبقي</small><strong>${money(l.remaining)}</strong></div><div class="summaryTile purple"><small>رصيد مقدم غير موزع</small><strong>${money(l.advance)}</strong></div></div>${l.invoices.length?`<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>قيمة الآجل</th><th>المسدد</th><th>المتبقي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${l.invoices.map(z=>`<tr><td>${esc(z.invoice.no)}</td><td>${esc(z.invoice.date)}</td><td>${money(z.baseAmount)}</td><td>${money(z.paid)}</td><td><b>${money(z.due)}</b></td><td>${z.due<=.001?'<span class="status">مغلقة / مسددة</span>':z.paid>0?'<span class="status partial">مسددة جزئياً</span>':'<span class="status due">مفتوحة / آجلة</span>'}</td><td><button class="btn small" onclick="viewHomeInvoice('${z.invoice.id}',true)">عرض</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير آجلة لهذا العميل</div>'}<p class="muted">يتم توزيع كل تحصيل تلقائياً على أقدم فاتورة آجلة مستحقة أولاً. بعد سدادها تظهر مغلقة، وأي فاتورة جديدة تبدأ كسجل مستقل للدورة التالية.</p>`}
+function renderCustomerStatement(name){
+ let box=$('customerStatement');if(!box)return;
+ if(!name){box.innerHTML='<div class="empty">اختر بقالة لعرض فواتيرها الآجلة وسندات القبض</div>';return}
+ let l=customerLedger(name);
+ const receipts=db.payments.filter(p=>normalizeGrocerKey(p.customer)===normalizeGrocerKey(name)).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const invoiceTable=l.invoices.length?`<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>قيمة الآجل</th><th>المسدد</th><th>المتبقي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${l.invoices.map(z=>`<tr><td>${esc(z.invoice.no)}</td><td>${esc(z.invoice.date)}</td><td>${money(z.baseAmount)}</td><td>${money(z.paid)}</td><td><b>${money(z.due)}</b></td><td>${z.due<=.001?'<span class="status">مغلقة / مسددة</span>':z.paid>0?'<span class="status partial">مسددة جزئياً</span>':'<span class="status due">مفتوحة / آجلة</span>'}</td><td><button class="btn small" onclick="viewHomeInvoice('${z.invoice.id}',true)">عرض</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير آجلة لهذا العميل</div>';
+ const receiptTable=receipts.length?`<h3 style="margin:18px 0 8px">سندات القبض والتحصيل</h3><div class="tablewrap"><table><thead><tr><th>رقم السند</th><th>التاريخ</th><th>المبلغ المقبوض</th><th>البيان</th><th>الإجراءات</th></tr></thead><tbody>${receipts.map(r=>{const no=r.receiptNo||('RC-'+String(r.id||'').replace(/^R/,''));return `<tr><td><b>${esc(no)}</b></td><td>${esc(r.date||'-')}</td><td>${money(r.amount)}</td><td>${esc(r.note||'سداد مديونية فواتير آجلة')}</td><td><button class="btn small" onclick="viewCustomerReceipt('${r.id}')">عرض</button> <button class="btn secondary small" onclick="printCustomerReceipt('${r.id}')">طباعة السند</button> <button class="btn small" onclick="editCustomerReceipt('${r.id}')">تعديل</button> <button class="btn red small" onclick="deletePayment('${r.id}')">حذف</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد سندات قبض مسجلة لهذه البقالة</div>';
+ box.innerHTML=`<div class="summaryTiles"><div class="summaryTile blue"><small>إجمالي الآجل بعد المقاصة</small><strong>${money(l.totalDue)}</strong></div><div class="summaryTile green"><small>المسدد</small><strong>${money(l.totalPaid)}</strong></div><div class="summaryTile amber"><small>المتبقي</small><strong>${money(l.remaining)}</strong></div><div class="summaryTile purple"><small>رصيد مقدم غير موزع</small><strong>${money(l.advance)}</strong></div></div>${invoiceTable}${receiptTable}<p class="muted">كل تحصيل ينشئ سند قبض مرقماً، ويوزع تلقائياً على أقدم فاتورة آجلة أولاً. تعديل السند أو حذفه يعيد احتساب الفواتير والرصيد والصندوق تلقائياً.</p>`;
+}
+function customerReceiptData(id){return db.payments.find(p=>p.id===id)}
+function viewCustomerReceipt(id){
+ const r=customerReceiptData(id);if(!r)return;
+ const no=r.receiptNo||('RC-'+String(r.id||'').replace(/^R/,''));
+ const l=customerLedger(r.customer);
+ alert(`سند قبض رقم ${no}\nالبقالة: ${r.customer}\nالتاريخ: ${r.date||'-'}\nالمبلغ: ${money(r.amount)}\nطريقة القبض: ${r.method==='bank'?'تحويل بنكي':'نقداً'}\nالبيان: ${r.note||'سداد مديونية فواتير آجلة'}\nالمتبقي الحالي على البقالة: ${money(l.remaining)}`);
+}
+function printCustomerReceipt(id){
+ const r=customerReceiptData(id);if(!r)return;
+ const no=r.receiptNo||('RC-'+String(r.id||'').replace(/^R/,''));
+ const before=customerLedger(r.customer);
+ const otherPaid=db.payments.filter(p=>p.id!==r.id&&normalizeGrocerKey(p.customer)===normalizeGrocerKey(r.customer)).reduce((a,p)=>a+(+p.amount||0),0);
+ const debtBefore=Math.max(0,before.totalDue-otherPaid);
+ const debtAfter=Math.max(0,debtBefore-(+r.amount||0));
+ const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة سند القبض');return}
+ const brand=esc(db.settings.name||'شبكة النائل');
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سند قبض ${esc(no)}</title><style>
+ *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{font-family:Tahoma,Arial,sans-serif;background:#eef3f8;color:#172b4d;margin:0;padding:24px}
+ .receipt{max-width:760px;margin:20px auto;background:white;border:1px solid #dbe4ef;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px #17345a18}
+ header{background:linear-gradient(120deg,#123b86,#2458d5);color:white;padding:24px 28px;display:flex;justify-content:space-between;align-items:center}
+ h1{font-size:23px;margin:0 0 7px}header small{opacity:.85}
+ .number{background:#ffffff20;border:1px solid #ffffff55;border-radius:12px;padding:12px;text-align:center}.number b{display:block;font-size:20px;margin-top:5px}
+ main{padding:26px}.title{text-align:center;font-size:22px;font-weight:bold;margin:5px 0 24px;color:#16408e}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .item{border:1px solid #e0e7ef;border-radius:11px;padding:13px;background:#f9fbff}.item small{display:block;color:#64748b;margin-bottom:6px}.item b{font-size:16px}
+ .amount{margin-top:20px;border:2px solid #1d4ed8;background:#eff6ff;border-radius:14px;padding:18px;text-align:center}
+ .amount small{display:block;color:#475569}.amount strong{font-size:30px;color:#123b86}
+ .note{margin-top:18px;padding:14px;background:#f8fafc;border-radius:10px;min-height:52px}
+ footer{border-top:1px solid #e5e7eb;padding:16px 24px;text-align:center;color:#64748b;font-size:12px}
+ .actions{text-align:center;margin:18px}@media print{body{padding:0;background:#fff}.receipt{margin:0;box-shadow:none;border-radius:0}.actions{display:none}}
+ </style></head><body><div class="receipt"><header><div><h1>${brand}</h1><small>AL-NAIL NETWORK · النظام المحاسبي الذكي</small></div><div class="number">سند قبض<b>${esc(no)}</b></div></header><main><div class="title">سند قبض مديونية بقالة</div><div class="grid"><div class="item"><small>اسم صاحب البقالة</small><b>${esc(r.customer)}</b></div><div class="item"><small>تاريخ القبض</small><b>${esc(r.date||'-')}</b></div><div class="item"><small>طريقة القبض</small><b>${r.method==='bank'?'تحويل بنكي':'نقداً'}</b></div><div class="item"><small>نوع العملية</small><b>سداد فواتير آجلة</b></div></div><div class="amount"><small>المبلغ المقبوض</small><strong>${money(r.amount)} ريال يمني</strong></div><div class="note"><b>البيان:</b> ${esc(r.note||'سداد مديونية فواتير آجلة')}</div><div class="grid" style="margin-top:14px"><div class="item"><small>إجمالي المديونية قبل السداد (تقريبي حسب السجل الحالي)</small><b>${money(debtBefore)}</b></div><div class="item"><small>المتبقي الحالي بعد السداد</small><b>${money(debtAfter)}</b></div></div></main><footer>تم إصدار هذا السند إلكترونياً من ${brand} · شكراً لكم</footer></div><div class="actions"><button onclick="window.print()">طباعة سند القبض</button></div></body></html>`);
+ w.document.close();
+}
+function editCustomerReceipt(id){
+ const r=customerReceiptData(id);if(!r)return;
+ let customer=prompt('اسم البقالة:',r.customer);if(customer===null)return;
+ if(!customer.trim()){alert('اسم البقالة مطلوب');return}
+ let amount=prompt('المبلغ المقبوض:',String(r.amount));if(amount===null)return;
+ amount=Number(amount);if(!Number.isFinite(amount)||amount<=0){alert('أدخل مبلغاً صحيحاً');return}
+ let date=prompt('تاريخ القبض (YYYY-MM-DD):',r.date||today());if(date===null)return;
+ let note=prompt('البيان:',r.note||'');if(note===null)return;
+ const targetLedger=customerLedger(customer.trim());
+ const otherPayments=db.payments.filter(p=>p.id!==id&&normalizeGrocerKey(p.customer)===normalizeGrocerKey(customer.trim())).reduce((a,p)=>a+(+p.amount||0),0);
+ if(amount+otherPayments>targetLedger.totalDue+0.0001&&!confirm('قد يتجاوز مجموع التحصيلات المديونية الحالية. سيتم تسجيل الزيادة كرصيد مقدم. متابعة؟'))return;
+ r.customer=customer.trim();r.amount=amount;r.date=date.trim();r.note=note;r.receiptNo=r.receiptNo||('RC-'+String(r.id).replace(/^R/,''));
+ saveDB();
+}
+
 function refreshSelectedGrocerDue(){
  const field=$('payCustomer'),name=field.value.trim(),hint=$('customerDueHint');
  if(!name){hint.textContent='';return}
@@ -881,7 +948,7 @@ function renderGrocerReceivablesSummary(){
  ${payableRows.length?`<div class="tablewrap"><table><thead><tr><th>صاحب البقالة</th><th>إجمالي الدين</th><th>مدفوع نقداً</th><th>تسوية غير نقدية</th><th>مقاصة الفواتير</th><th>المتبقي عليك</th></tr></thead><tbody>${payableRows.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${money(x.ledger.debts)}</td><td>${money(x.ledger.paidCash)}</td><td>${money(x.ledger.paidOffset)}</td><td>${money(x.ledger.offsets)}</td><td><b>${money(x.ledger.remaining)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مديونية عليك لأصحاب البقالات</div>'}`;
 }
 function renderCashbox(){let t=cashTotals(),debt=allCustomerNames().reduce((a,n)=>a+customerDue(n),0);renderBanking();renderGrocerReceivablesSummary();$('cashBalance').textContent=money(t.balance);$('debtBalance').textContent=money(debt);$('collectedTotal').textContent=money(t.collected);$('manualCashTotal').textContent=money(t.manual);let rows=[...db.invoices.filter(x=>invoiceCashIn(x)>0).map(x=>({...x,amount:invoiceCashIn(x),kind:(+x.payableOffset||0)>0?'باقي فاتورة بعد مقاصة الدين':'مبيعات فاتورة',flow:'in',desc:(x.customer||'')+' — فاتورة رقم '+x.no})),...db.payments.map(x=>({...x,kind:'تحصيل من بقالة',flow:'in',desc:x.customer})),...(db.grocerDebtPayments||[]).map(x=>({...x,kind:(x.mode||'cash')==='cash'?'سداد نقدي لصاحب بقالة':'مقاصة مديونية صاحب بقالة',flow:(x.mode||'cash')==='cash'?'out':'memo',desc:x.grocer})),...(db.equipmentPayments||[]).map(x=>({...x,kind:'سداد مشتريات أجهزة ومستلزمات',flow:'out',desc:x.supplier+' — '+(x.note||'')})),...(db.subscriptionPayments||[]).filter(x=>x.method==='cash').map(x=>({...x,kind:'تحصيل اشتراك',flow:'in',desc:(db.subscriptionInvoices||[]).find(i=>i.id===x.invoiceId)?.customer+' — فاتورة '+((db.subscriptionInvoices||[]).find(i=>i.id===x.invoiceId)?.invoiceNo||'')})),...db.cashMoves.map(x=>({...x,kind:x.type==='in'?'إيداع نقدي':'سحب نقدي',flow:x.type,desc:x.desc})),...db.bankTransfers.map(x=>({...x,kind:x.direction==='toBank'?'تحويل من الصندوق للبنك':'سحب من البنك للصندوق',flow:x.direction==='toBank'?'out':'in',desc:(db.bankAccounts.find(a=>a.id===x.accountId)?.name||'حساب بنكي')+' '+(x.note||''),id:x.id})),...db.expenses.map(x=>({...x,kind:'مصروف',flow:'out',desc:x.type+' '+(x.desc||'')}))].sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('cashLedger').innerHTML=rows.length?`<div class="tablewrap"><table><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>وارد</th><th>صادر</th><th>إجراء</th></tr>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${x.kind}</td><td>${esc(x.desc||'')}</td><td>${x.flow==='in'?money(x.amount):'-'}</td><td>${x.flow==='out'?money(x.amount):'-'}</td><td>${x.id&&x.id[0]==='R'?`<button class="btn red small" onclick="deletePayment('${x.id}')">حذف</button>`:x.id&&x.id.startsWith('GP')?`<button class="btn red small" onclick="deleteGrocerDebtEntry('${x.id}','payment')">حذف</button>`:x.id&&x.id[0]==='M'?`<button class="btn red small" onclick="deleteCashMove('${x.id}')">حذف</button>`:x.id&&x.id.startsWith('BT')?`<button class="btn red small" onclick="deleteBankTransfer('${x.id}')">حذف / عكس</button>`:'-'}</td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد حركات نقدية</div>'}
-function deletePayment(id){if(confirm('حذف التحصيل؟ سيعاد احتساب الدين والصندوق تلقائياً.')){db.payments=db.payments.filter(x=>x.id!==id);saveDB()}}
+function deletePayment(id){const p=db.payments.find(x=>x.id===id);if(!p)return;const no=p.receiptNo||('RC-'+String(p.id).replace(/^R/,''));if(confirm('حذف سند القبض '+no+'؟ سيعود المبلغ إلى مديونية البقالة ويتعدل رصيد الصندوق تلقائياً.')){db.payments=db.payments.filter(x=>x.id!==id);saveDB()}}
 function deleteCashMove(id){if(confirm('حذف الحركة النقدية؟')){db.cashMoves=db.cashMoves.filter(x=>x.id!==id);saveDB()}}
 db.expenses=Array.isArray(db.expenses)?db.expenses:[];
 let editingExpenseId=null;
