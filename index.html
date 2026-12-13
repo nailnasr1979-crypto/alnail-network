@@ -362,16 +362,19 @@ th{background:#eff6ff !important;color:#1e3a8a !important}
 <div class="muted">يعرض إجمالي فواتير الآجل بعد خصم أي مقاصة، والمبالغ التي سددتها كل بقالة، والمتبقي عليها. أي تحصيل يُخصم تلقائياً من أقدم فاتورة آجلة.</div>
 <div id="grocerReceivablesSummary"></div></div>
 <div class="panel"><h2>كشف حساب البقالة ودورات الآجل</h2><div class="muted">يعرض كل فاتورة آجلة على حدة، والمبلغ المسدد منها والمتبقي. عند إغلاق المديونية يمكنك إصدار فاتورة آجلة جديدة وتبدأ دورة حساب جديدة تلقائياً.</div><div class="row" style="margin-top:10px"><div class="field"><label>اختر البقالة لعرض كشف الحساب</label><input id="statementCustomer" list="grocerOptions" placeholder="اكتب اسم البقالة"></div></div><div id="customerStatement" class="statementBox"><div class="empty">اختر بقالة لعرض فواتيرها الآجلة والتحصيلات</div></div></div>
-<div class="panel"><h2>مديونية عليك لأصحاب البقالات</h2>
-<div class="notice">هذا الحساب منفصل عن ديون البقالات لك. سجّل هنا ما عليك لصاحب البقالة، ثم سجّل كل دفعة تسددها له؛ ينخفض المتبقي تلقائياً ويُخصم السداد من الصندوق.</div>
-<div class="row" style="margin-top:10px"><div class="field"><label>صاحب البقالة</label><input id="owedGrocer" list="grocerOptions" placeholder="اسم صاحب البقالة"></div><div class="field"><label>التاريخ</label><input id="owedDate" type="date"></div><div class="field"><label>مبلغ الدين الجديد</label><input id="owedAmount" type="number" min="0.01" step="any" placeholder="المبلغ الذي عليك"></div><div class="field"><label>البيان</label><input id="owedNote" placeholder="سبب المديونية / ملاحظات"></div></div>
-<div class="actions"><button class="btn green" id="saveGrocerDebt">+ تسجيل مديونية عليك</button></div>
-<div class="divider" style="height:1px;background:#e5e7eb;margin:16px 0"></div>
-<h3>تسجيل دفعة سداد لصاحب البقالة</h3>
-<div class="row"><div class="field"><label>صاحب البقالة</label><input id="owedPayGrocer" list="grocerOptions" placeholder="اسم صاحب البقالة"></div><div class="field"><label>التاريخ</label><input id="owedPayDate" type="date"></div><div class="field"><label>مبلغ الدفعة المسددة</label><input id="owedPayAmount" type="number" min="0.01" step="any" placeholder="المبلغ المدفوع"></div><div class="field"><label>طريقة التسوية</label><select id="owedPayMode"><option value="cash">دفع نقدي من الصندوق</option><option value="offset">مقاصة / تسوية بدون حركة صندوق</option></select></div><div class="field"><label>ملاحظات</label><input id="owedPayNote" placeholder="اختياري"></div></div>
-<div class="actions"><button class="btn green" id="saveGrocerDebtPayment">تسجيل السداد وخصمه من الصندوق</button></div>
-<div class="panel" style="margin-top:12px"><h3>أرصدة أصحاب البقالات</h3><div id="grocerDebtSummary"></div></div>
-<div class="panel"><h3>سجل المديونيات والدفعات</h3><div id="grocerDebtHistory"></div></div>
+<div class="panel"><h2>تسجيل مديونية متبادلة مع البقالة</h2>
+<div class="notice">اختر البقالة ونوع المديونية، وسيظهر كشف الحساب الكامل قبل التسجيل. تتم المقاصة تلقائياً بين ما لك وما عليك، مع إظهار الإجماليات قبل الخصم وبعده.</div>
+<div class="row" style="margin-top:10px">
+ <div class="field"><label>صاحب البقالة</label><input id="mutualGrocer" list="grocerOptions" placeholder="اختر أو اكتب اسم البقالة"></div>
+ <div class="field"><label>نوع الحركة</label><select id="mutualDirection"><option value="receivable">مديونية لك على البقالة (البقالة مدينة لك)</option><option value="payable">مديونية عليك لصاحب البقالة (أنت مدين له)</option></select></div>
+ <div class="field"><label>تاريخ الحركة</label><input id="mutualDate" type="date" readonly></div>
+ <div class="field"><label>المبلغ</label><input id="mutualAmount" type="number" min="0.01" step="any" placeholder="أدخل المبلغ"></div>
+ <div class="field"><label>البيان / السبب</label><input id="mutualNote" placeholder="اكتب تفاصيل المديونية"></div>
+</div>
+<div id="mutualGrocerDashboard" class="notice" style="margin-top:10px">اختر صاحب البقالة لعرض إجمالي ما لك وما عليك وصافي الحساب.</div>
+<div class="actions"><button class="btn green" id="saveMutualDebt">حفظ المديونية وإرسال إشعار واتساب</button><button class="btn secondary" id="sendMutualStatement">إرسال كشف الحساب واتساب</button></div>
+<div class="panel" style="margin-top:12px"><h3>ملخص المديونيات المتبادلة</h3><div id="grocerDebtSummary"></div></div>
+<div class="panel"><h3>سجل المديونيات والدفعات السابقة</h3><div id="grocerDebtHistory"></div></div>
 </div>
 <div class="panel"><h2>حركة نقدية يدوية</h2><div class="row"><div class="field"><label>نوع الحركة</label><select id="cashType"><option value="in">إيداع / وارد</option><option value="out">سحب / صادر</option></select></div><div class="field"><label>التاريخ</label><input id="cashDate" type="date"></div><div class="field"><label>البيان</label><input id="cashDesc" placeholder="سبب الحركة"></div><div class="field"><label>المبلغ</label><input id="cashAmount" type="number" min="0"></div></div><div class="actions"><button class="btn green" id="saveCashMove">حفظ الحركة</button></div></div>
 <div class="panel" id="bankPanel"><h2>الحسابات البنكية والتحويل من الصندوق</h2>
@@ -554,7 +557,7 @@ th{background:#eff6ff !important;color:#1e3a8a !important}
 <script>
 const KEY='nail_network_accounting_v1';
 let db=JSON.parse(localStorage.getItem(KEY)||'null')||{items:[],invoices:[],expenses:[],changes:[],grocers:[],payments:[],cashMoves:[],stockMovements:[],settings:{cash:15,credit:10,openingCash:0,name:'شبكة النائل',currency:'ريال يمني'}};
-db.grocers=db.grocers||[];db.payments=db.payments||[];db.cashMoves=db.cashMoves||[];db.stockMovements=db.stockMovements||[];db.grocerDebts=db.grocerDebts||[];db.grocerDebtPayments=db.grocerDebtPayments||[];db.settings.openingCash=+db.settings.openingCash||0;db.bankAccounts=db.bankAccounts||[];db.bankTransfers=db.bankTransfers||[];
+db.grocers=db.grocers||[];db.payments=db.payments||[];db.cashMoves=db.cashMoves||[];db.stockMovements=db.stockMovements||[];db.grocerDebts=db.grocerDebts||[];db.grocerDebtPayments=db.grocerDebtPayments||[];db.grocerMutualEntries=db.grocerMutualEntries||[];db.settings.openingCash=+db.settings.openingCash||0;db.bankAccounts=db.bankAccounts||[];db.bankTransfers=db.bankTransfers||[];
  // تصحيح السجلات القديمة: لا تُجرى مقاصة من دين صاحب البقالة على فاتورة آجلة؛ المقاصة تكون عند فاتورة نقدية فقط.
  if(!db.settings.grocerPayableModeV2){
   db.invoices.forEach(v=>{if(v.pay==='credit'&&(+v.payableOffset||0)>0){v.payableOffset=0;v.cashReceived=0;}});
@@ -583,8 +586,8 @@ function scheduleCloudSave(){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTime
 function setCloudConflict(message='يوجد تعديل أحدث من الجهاز الآخر. أوقفنا الحفظ حتى لا نفقد أي بيانات.') {cloudConflict=true;cloudReady=false;clearTimeout(cloudSaveTimer);const status=$('cloudSyncStatus');if(status){status.textContent='تعارض مزامنة · الحفظ متوقف';status.style.background='#991b1b';status.style.borderRadius='12px';status.style.maxWidth='min(360px,calc(100% - 24px))';status.style.whiteSpace='normal';status.style.lineHeight='1.7';status.innerHTML='⚠️ '+message+'<br><button id="cloudConflictReload" style="margin-top:7px;border:0;border-radius:8px;padding:7px 10px;background:#fff;color:#991b1b;font-weight:bold">تحميل آخر نسخة سحابية</button> <button id="cloudConflictBackup" style="margin-top:7px;border:0;border-radius:8px;padding:7px 10px;background:#fee2e2;color:#7f1d1d;font-weight:bold">تنزيل نسخة من تعديلاتي</button>';document.getElementById('cloudConflictReload').onclick=async()=>{if(!confirm('سيتم استبدال البيانات الظاهرة بآخر نسخة سحابية. نزّل نسخة من تعديلاتك أولاً إذا كنت تحتاجها. متابعة؟'))return;try{const {data,error}=await cloudClient.from('nail_accounting_data').select('data,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;if(!data?.data)throw new Error('لم نعثر على نسخة سحابية');localStorage.setItem(KEY+'_precloud_backup',localStorage.getItem(KEY)||'{}');db=data.data;db.subscriptionInvoices=Array.isArray(db.subscriptionInvoices)?db.subscriptionInvoices:[];db.subscriptionPayments=Array.isArray(db.subscriptionPayments)?db.subscriptionPayments:[];localStorage.setItem(KEY,JSON.stringify(db));cloudLastUpdated=data.updated_at;cloudDirty=false;cloudConflict=false;cloudReady=true;refreshAll();status.textContent='متصل · تمت المزامنة';status.style.background='#065f46'}catch(e){alert('تعذر تحميل النسخة: '+(e.message||e))}};document.getElementById('cloudConflictBackup').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='نسخة-تعديلات-محلية-شبكة-النائل.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}}
 async function pushCloudData(){if(!cloudReady||!cloudUser||cloudSaving||cloudConflict)return;cloudSaving=true;try{const nextUpdated=new Date().toISOString();let query=cloudClient.from('nail_accounting_data').update({data:db,updated_at:nextUpdated}).eq('user_id',cloudUser.id);if(cloudLastUpdated)query=query.eq('updated_at',cloudLastUpdated);const {data,error}=await query.select('updated_at').maybeSingle();if(error)throw error;if(!data){setCloudConflict();return}cloudLastUpdated=data.updated_at;cloudDirty=false;const status=$('cloudSyncStatus');if(status)status.textContent='متصل · تمت المزامنة'}catch(e){const status=$('cloudSyncStatus');if(status)status.textContent='تعذرت المزامنة';console.error('Cloud sync error',e)}finally{cloudSaving=false}}
 async function initializeCloud(){try{if(!window.supabase?.createClient)throw new Error('تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت ثم أعد فتح التطبيق.');cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data:{session},error}=await cloudClient.auth.getSession();if(error)throw error;if(session){await finishCloudLogin(session.user);return}showCloudLogin(true)}catch(e){showCloudLogin(true);cloudMessage(e.message||'تعذر الاتصال بالخدمة السحابية.',true)}}
-async function finishCloudLogin(user){cloudUser=user;cloudMessage('جارٍ تحميل بياناتك...');try{const {data,error}=await cloudClient.from('nail_accounting_data').select('data,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;if(data?.data){cloudLastUpdated=data.updated_at;cloudDirty=false;cloudConflict=false;localStorage.setItem(KEY+'_precloud_backup',localStorage.getItem(KEY)||'{}');db=data.data;localStorage.setItem(KEY,JSON.stringify(db));db.grocers=db.grocers||[];db.payments=db.payments||[];db.cashMoves=db.cashMoves||[];db.stockMovements=db.stockMovements||[];db.grocerDebts=db.grocerDebts||[];db.grocerDebtPayments=db.grocerDebtPayments||[];db.bankAccounts=db.bankAccounts||[];db.bankTransfers=db.bankTransfers||[];refreshAll()}else{const firstPayload={user_id:user.id,data:db,updated_at:new Date().toISOString()};const {error:upErr}=await cloudClient.from('nail_accounting_data').upsert(firstPayload,{onConflict:'user_id'});if(upErr)throw upErr;cloudLastUpdated=firstPayload.updated_at}cloudReady=true;saveDailyBackup();showCloudLogin(false);let pill=document.getElementById('cloudSyncStatus');if(!pill){pill=document.createElement('div');pill.id='cloudSyncStatus';pill.style.cssText='position:fixed;bottom:12px;left:12px;z-index:9998;background:#065f46;color:#fff;padding:7px 11px;border-radius:20px;font:12px Tahoma,Arial;box-shadow:0 3px 12px #0002';document.body.appendChild(pill)}pill.textContent='متصل · تمت المزامنة';refreshAll()}catch(e){cloudReady=false;cloudMessage('تعذر تحميل/حفظ البيانات: '+(e.message||'خطأ غير معروف'),true);showCloudLogin(true)}}
-async function pollCloudChanges(){if(!cloudReady||!cloudUser||cloudSaving||cloudPulling)return;try{const {data,error}=await cloudClient.from('nail_accounting_data').select('data,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;if(data?.data&&data.updated_at&&data.updated_at!==cloudLastUpdated){if(cloudDirty){setCloudConflict('وجدنا تعديلًا من الجهاز الآخر بينما لديك تعديلات غير محفوظة. احتفظنا بتعديلاتك وأوقفنا المزامنة لتختار بأمان.');return}cloudPulling=true;localStorage.setItem(KEY+'_precloud_backup',localStorage.getItem(KEY)||'{}');db=data.data;cloudLastUpdated=data.updated_at;cloudDirty=false;localStorage.setItem(KEY,JSON.stringify(db));db.grocers=db.grocers||[];db.payments=db.payments||[];db.cashMoves=db.cashMoves||[];db.stockMovements=db.stockMovements||[];db.grocerDebts=db.grocerDebts||[];db.grocerDebtPayments=db.grocerDebtPayments||[];db.bankAccounts=db.bankAccounts||[];db.bankTransfers=db.bankTransfers||[];refreshAll();const status=$('cloudSyncStatus');if(status)status.textContent='تم تحديث البيانات من الجهاز الآخر'} }catch(e){console.warn('Cloud refresh error',e)}finally{cloudPulling=false}}
+async function finishCloudLogin(user){cloudUser=user;cloudMessage('جارٍ تحميل بياناتك...');try{const {data,error}=await cloudClient.from('nail_accounting_data').select('data,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;if(data?.data){cloudLastUpdated=data.updated_at;cloudDirty=false;cloudConflict=false;localStorage.setItem(KEY+'_precloud_backup',localStorage.getItem(KEY)||'{}');db=data.data;localStorage.setItem(KEY,JSON.stringify(db));db.grocers=db.grocers||[];db.payments=db.payments||[];db.cashMoves=db.cashMoves||[];db.stockMovements=db.stockMovements||[];db.grocerDebts=db.grocerDebts||[];db.grocerDebtPayments=db.grocerDebtPayments||[];db.grocerMutualEntries=db.grocerMutualEntries||[];db.bankAccounts=db.bankAccounts||[];db.bankTransfers=db.bankTransfers||[];refreshAll()}else{const firstPayload={user_id:user.id,data:db,updated_at:new Date().toISOString()};const {error:upErr}=await cloudClient.from('nail_accounting_data').upsert(firstPayload,{onConflict:'user_id'});if(upErr)throw upErr;cloudLastUpdated=firstPayload.updated_at}cloudReady=true;saveDailyBackup();showCloudLogin(false);let pill=document.getElementById('cloudSyncStatus');if(!pill){pill=document.createElement('div');pill.id='cloudSyncStatus';pill.style.cssText='position:fixed;bottom:12px;left:12px;z-index:9998;background:#065f46;color:#fff;padding:7px 11px;border-radius:20px;font:12px Tahoma,Arial;box-shadow:0 3px 12px #0002';document.body.appendChild(pill)}pill.textContent='متصل · تمت المزامنة';refreshAll()}catch(e){cloudReady=false;cloudMessage('تعذر تحميل/حفظ البيانات: '+(e.message||'خطأ غير معروف'),true);showCloudLogin(true)}}
+async function pollCloudChanges(){if(!cloudReady||!cloudUser||cloudSaving||cloudPulling)return;try{const {data,error}=await cloudClient.from('nail_accounting_data').select('data,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;if(data?.data&&data.updated_at&&data.updated_at!==cloudLastUpdated){if(cloudDirty){setCloudConflict('وجدنا تعديلًا من الجهاز الآخر بينما لديك تعديلات غير محفوظة. احتفظنا بتعديلاتك وأوقفنا المزامنة لتختار بأمان.');return}cloudPulling=true;localStorage.setItem(KEY+'_precloud_backup',localStorage.getItem(KEY)||'{}');db=data.data;cloudLastUpdated=data.updated_at;cloudDirty=false;localStorage.setItem(KEY,JSON.stringify(db));db.grocers=db.grocers||[];db.payments=db.payments||[];db.cashMoves=db.cashMoves||[];db.stockMovements=db.stockMovements||[];db.grocerDebts=db.grocerDebts||[];db.grocerDebtPayments=db.grocerDebtPayments||[];db.grocerMutualEntries=db.grocerMutualEntries||[];db.bankAccounts=db.bankAccounts||[];db.bankTransfers=db.bankTransfers||[];refreshAll();const status=$('cloudSyncStatus');if(status)status.textContent='تم تحديث البيانات من الجهاز الآخر'} }catch(e){console.warn('Cloud refresh error',e)}finally{cloudPulling=false}}
 setInterval(pollCloudChanges,6000);
 $('cloudImportBtn').addEventListener('click',async()=>{const f=$('cloudBackupImport').files[0];if(!f){cloudMessage('اختر ملف النسخة الاحتياطية أولاً.',true);return}try{const d=JSON.parse(await f.text());if(!d.items||!d.invoices)throw new Error('ملف النسخة لا يبدو نسخة شبكة النائل');localStorage.setItem(KEY+'_precloud_backup',localStorage.getItem(KEY)||'{}');db=d;localStorage.setItem(KEY,JSON.stringify(db));cloudMessage('تم استيراد النسخة محلياً. الآن سجّل الدخول لرفعها إلى السحابة.')}catch(err){cloudMessage(err.message||'تعذر قراءة النسخة الاحتياطية.',true)}});
 $('cloudLoginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('cloudLoginBtn');btn.disabled=true;btn.textContent='جارٍ تسجيل الدخول...';cloudMessage('');try{const {data,error}=await cloudClient.auth.signInWithPassword({email:$('cloudEmail').value.trim(),password:$('cloudPassword').value});if(error)throw error;await finishCloudLogin(data.user)}catch(err){cloudMessage(err.message||'فشل تسجيل الدخول. تحقق من البريد وكلمة المرور.',true)}finally{btn.disabled=false;btn.textContent='تسجيل الدخول والمزامنة'}});
@@ -694,9 +697,11 @@ ${(x.supportRows||[]).length?'كروت مسلّمة خارج المبيعات: '
 ${x.notes?'ملاحظات: '+x.notes:''}
 
 هذا إشعار نصي بتفاصيل الفاتورة، ويمكن إرسال صورة/نسخة الفاتورة بشكل منفصل.`;
+ const whatsappNoticeUrl=phoneForNotice?'https://wa.me/'+phoneForNotice+'?text='+encodeURIComponent(noticeText):'';
  let whatsappNoticeWindow=null;
- if(phoneForNotice)whatsappNoticeWindow=window.open('https://wa.me/'+phoneForNotice+'?text='+encodeURIComponent(noticeText),'_blank');
- let w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الفاتورة. إذا لم يفتح واتساب، اسمح بالنوافذ المنبثقة ثم أعد المحاولة.');return}
+ if(whatsappNoticeUrl)whatsappNoticeWindow=window.open('about:blank','_blank');
+ let w=window.open('','_blank');if(!w){if(whatsappNoticeWindow)whatsappNoticeWindow.close();alert('اسمح بفتح النوافذ المنبثقة لطباعة الفاتورة ثم أعد المحاولة.');return}
+ if(whatsappNoticeWindow){window.__nailPendingWhatsAppWindow=whatsappNoticeWindow;window.__nailPendingWhatsAppUrl=whatsappNoticeUrl;}
  const ledger=x.pay==='credit'?customerLedger(x.customer||'').invoices.find(z=>z.invoice.id===x.id):null;
  const status=x.pay==='credit'?(ledger?(ledger.due<=0.001?'مسددة':ledger.paid>0?'مسددة جزئياً':'مستحقة'):'مستحقة'):'مدفوعة';
  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc((`فاتورة_${x.customer||"عميل"}_رقم_${x.no||"بدون_رقم"}_${(function(v){v=String(v||"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;if(/^\d{2}\/\d{2}\/\d{4}$/.test(v)){const a=v.split("/");return a[2]+"-"+a[1]+"-"+a[0]}const d=new Date(v);return isNaN(d)?new Date().toISOString().slice(0,10):d.toISOString().slice(0,10)})(x.date)}`).replace(/[\\/:*?"<>|]/g,"_").replace(/\s+/g,"_"))}</title><style>
@@ -753,7 +758,22 @@ tr{break-inside:avoid;break-after:auto}
 <div class="section-label">تفاصيل الأصناف</div><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>طريقة الحساب</th><th>النسبة</th><th>الإجمالي</th></tr></thead><tbody>${x.rows.map(r=>{let it=db.items.find(i=>i.id===r.itemId);return `<tr><td>${esc(r.itemName||it?.name||'صنف محذوف')}</td><td>${r.qty}</td><td>${money(r.price)}</td><td>${r.commissionMode==='fixed'?'سعر ثابت بدون عمولة':'نسبة'}</td><td>${r.commissionMode==='fixed'?'—':(r.commissionRate??x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash))+'%'}</td><td><b>${money(r.qty*r.price)}</b></td></tr>`}).join('')}${(+x.modemRenewal||0)>0?`<tr><td>تجديد اشتراك</td><td>1</td><td>${money(x.modemRenewal)}</td><td>سعر ثابت بدون عمولة</td><td>—</td><td><b>${money(x.modemRenewal)}</b></td></tr>`:''}</tbody></table>
 ${(x.supportRows||[]).length?`<div class="support-title">✦ تسليم كروت خارج المبيعات — لا تدخل في الصندوق أو الأرباح</div><table class="support-table"><thead><tr><th>الصنف</th><th>الكمية</th><th>سبب التسليم</th><th>البيان</th></tr></thead><tbody>${x.supportRows.map(r=>`<tr><td>${esc(r.itemName||'صنف')}</td><td>${r.qty}</td><td>${r.reason==='device'?'مقابل جهاز':r.reason==='service'?'مقابل خدمة / اتفاق':r.reason==='other'?'مقابل آخر':'مجاني بدون مقابل'}</td><td>${esc(r.note||'-')}</td></tr>`).join('')}</tbody></table>`:''}
 <div class="bottom-layout"><aside class="thank-card"><strong>شكراً لاختياركم شبكة النائل</strong><p>نسعد بخدمتكم دائماً، ونتمنى لكم تجربة مميزة واتصالاً أسرع وأفضل.<br>يرجى الاحتفاظ بهذه الفاتورة للرجوع إليها عند الحاجة.</p></aside><section class="print-total"><div class="total-row"><span>إجمالي الأصناف</span><b>${money(x.sub)}</b></div><div class="total-row"><span>الخصم</span><b>${money(x.discount)}</b></div><div class="total-row rate"><span>نسبة العمولة</span><b>${x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash)}%</b></div><div class="total-row"><span>العمولة</span><b>${money(x.commission)}</b></div><div class="final"><span>الإجمالي النهائي</span><span>${money(x.total)}</span></div></section></div>
-<footer class="print-foot"><b>شبكة النائل</b> • فاتورة إلكترونية صادرة من النظام المحاسبي • شكراً لثقتكم بنا</footer></main><script>window.onload=()=>{setTimeout(()=>window.print(),250)}<\/script>
+<footer class="print-foot"><b>شبكة النائل</b> • فاتورة إلكترونية صادرة من النظام المحاسبي • شكراً لثقتكم بنا</footer></main><script>
+function openInvoiceWhatsAppAfterPrint(){
+ try{
+  const openerWindow=window.opener;
+  if(openerWindow&&!openerWindow.closed&&openerWindow.__nailPendingWhatsAppWindow){
+   const wa=openerWindow.__nailPendingWhatsAppWindow;
+   const url=openerWindow.__nailPendingWhatsAppUrl;
+   openerWindow.__nailPendingWhatsAppWindow=null;
+   openerWindow.__nailPendingWhatsAppUrl='';
+   if(wa&&!wa.closed&&url)wa.location.href=url;
+  }
+ }catch(e){console.warn('WhatsApp follow-up could not open',e);}
+}
+window.onafterprint=openInvoiceWhatsAppAfterPrint;
+window.onload=()=>{setTimeout(()=>{try{window.focus();window.print();}catch(e){openInvoiceWhatsAppAfterPrint();}},250)};
+<\\/script>
 <script>
 // PWA: register the app shell worker only on a secure hosted origin.
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -926,16 +946,16 @@ $('savePayment').onclick=()=>{
  if(receiptPhone)receiptWaWindow=window.open('https://wa.me/'+receiptPhone+'?text='+encodeURIComponent(receiptMessage),'_blank');
  alert('تم إصدار سند القبض رقم '+savedReceipt.receiptNo+' وربطه بالفاتورة الآجلة رقم '+entry.invoice.no+' بتاريخ '+(entry.invoice.date||'-')+'.'+(receiptPhone?(receiptWaWindow?'\\nتم تجهيز إشعار السند في واتساب؛ اضغط إرسال.':'\\nتعذر فتح واتساب تلقائياً؛ اسمح بالنوافذ المنبثقة ثم أعد المحاولة.'):'\\nلم يُرسل إشعار واتساب لعدم وجود رقم هاتف مسجل لهذه البقالة.'));
 };
-$('saveGrocerDebt').onclick=saveGrocerDebt;$('saveGrocerDebtPayment').onclick=saveGrocerDebtPayment;
-$('owedDate').value=today();$('owedPayDate').value=today();
+$('saveMutualDebt').onclick=saveMutualDebt;$('sendMutualStatement').onclick=()=>sendGrocerAccountWhatsApp($('mutualGrocer').value.trim());
+$('mutualDate').value=today();refreshMutualGrocer();
 function renderCustomerStatement(name){
  let box=$('customerStatement');if(!box)return;
  if(!name){box.innerHTML='<div class="empty">اختر بقالة لعرض فواتيرها الآجلة وسندات القبض</div>';return}
  let l=customerLedger(name);
  const receipts=db.payments.filter(p=>normalizeGrocerKey(p.customer)===normalizeGrocerKey(name)).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- const invoiceTable=l.invoices.length?`<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>قيمة الآجل</th><th>المسدد</th><th>المتبقي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${l.invoices.map(z=>`<tr><td>${esc(z.invoice.no)}</td><td>${esc(z.invoice.date)}</td><td>${money(z.baseAmount)}</td><td>${money(z.paid)}</td><td><b>${money(z.due)}</b></td><td>${z.due<=.001?'<span class="status">مغلقة / مسددة</span>':z.paid>0?'<span class="status partial">مسددة جزئياً</span>':'<span class="status due">مفتوحة / آجلة</span>'}</td><td><button class="btn small" onclick="viewHomeInvoice('${z.invoice.id}',true)">عرض</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير آجلة لهذا العميل</div>';
+ const invoiceTable=l.invoices.length?`<div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>قيمة الآجل</th><th>المسدد</th><th>المتبقي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${l.invoices.map(z=>`<tr><td>${esc(z.invoice.no)}</td><td>${esc(z.invoice.date)}</td><td>${money(z.baseAmount)}</td><td>${money(z.paid)}</td><td><b>${money(z.due)}</b></td><td>${z.due<=.001?'<span class="status">مغلقة / مسددة</span>':z.paid>0?'<span class="status partial">مسددة جزئياً</span>':'<span class="status due">مفتوحة / آجلة</span>'}</td><td><button class="btn small" onclick="viewHomeInvoice('${z.invoice.id}',true)">عرض</button> <button class="btn green small" onclick="sendCustomerDebtWhatsApp('${z.invoice.id}')">واتساب</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير آجلة لهذا العميل</div>';
  const receiptTable=receipts.length?`<h3 style="margin:18px 0 8px">سندات القبض والتحصيل</h3><div class="tablewrap"><table><thead><tr><th>رقم السند</th><th>رقم الفاتورة الآجلة</th><th>تاريخ الفاتورة</th><th>تاريخ القبض</th><th>المبلغ المقبوض</th><th>البيان</th><th>الإجراءات</th></tr></thead><tbody>${receipts.map(r=>{const no=r.receiptNo||('RC-'+String(r.id||'').replace(/^R/,''));return `<tr><td><b>${esc(no)}</b></td><td>${esc(r.invoiceNo||((r.invoiceId&&db.invoices.find(v=>v.id===r.invoiceId)?.no)||'توزيع تلقائي سابق'))}</td><td>${esc(r.invoiceDate||((r.invoiceId&&db.invoices.find(v=>v.id===r.invoiceId)?.date)||'-'))}</td><td>${esc(r.date||'-')}</td><td>${money(r.amount)}</td><td>${esc(r.note||'سداد مديونية فواتير آجلة')}</td><td><button class="btn small" onclick="viewCustomerReceipt('${r.id}')">عرض</button> <button class="btn secondary small" onclick="printCustomerReceipt('${r.id}')">طباعة السند</button> <button class="btn small" onclick="editCustomerReceipt('${r.id}')">تعديل</button> <button class="btn red small" onclick="deletePayment('${r.id}')">حذف</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد سندات قبض مسجلة لهذه البقالة</div>';
- box.innerHTML=`<div class="summaryTiles"><div class="summaryTile blue"><small>إجمالي الآجل بعد المقاصة</small><strong>${money(l.totalDue)}</strong></div><div class="summaryTile green"><small>المسدد</small><strong>${money(l.totalPaid)}</strong></div><div class="summaryTile amber"><small>المتبقي</small><strong>${money(l.remaining)}</strong></div><div class="summaryTile purple"><small>رصيد مقدم غير موزع</small><strong>${money(l.advance)}</strong></div></div>${invoiceTable}${receiptTable}<p class="muted">كل تحصيل ينشئ سند قبض مرقماً، ويوزع تلقائياً على أقدم فاتورة آجلة أولاً. تعديل السند أو حذفه يعيد احتساب الفواتير والرصيد والصندوق تلقائياً.</p>`;
+ box.innerHTML=`<div class="notice">${grocerCombinedInfoHtml(name)}<div class="actions" style="margin-top:10px"><button class="btn green small" onclick="sendGrocerAccountWhatsApp(${JSON.stringify(name)})">إرسال كشف الحساب واتساب</button></div></div><div class="summaryTiles"><div class="summaryTile blue"><small>إجمالي الآجل بعد المقاصة</small><strong>${money(l.totalDue)}</strong></div><div class="summaryTile green"><small>المسدد</small><strong>${money(l.totalPaid)}</strong></div><div class="summaryTile amber"><small>المتبقي</small><strong>${money(l.remaining)}</strong></div><div class="summaryTile purple"><small>رصيد مقدم غير موزع</small><strong>${money(l.advance)}</strong></div></div>${invoiceTable}${receiptTable}<p class="muted">كل تحصيل ينشئ سند قبض مرقماً، ويوزع تلقائياً على أقدم فاتورة آجلة أولاً. تعديل السند أو حذفه يعيد احتساب الفواتير والرصيد والصندوق تلقائياً.</p>`;
 }
 function customerReceiptData(id){return db.payments.find(p=>p.id===id)}
 function viewCustomerReceipt(id){
@@ -952,7 +972,29 @@ function printCustomerReceipt(id){
  const otherPaid=db.payments.filter(p=>p.id!==r.id&&normalizeGrocerKey(p.customer)===normalizeGrocerKey(r.customer)).reduce((a,p)=>a+(+p.amount||0),0);
  const debtBefore=Math.max(0,before.totalDue-otherPaid);
  const debtAfter=Math.max(0,debtBefore-(+r.amount||0));
- const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة سند القبض');return}
+ const receiptGrocer=db.grocers.find(g=>normalizeGrocerKey(g.name)===normalizeGrocerKey(r.customer));
+ let receiptPhone=String(receiptGrocer?.phone||'').replace(/[^0-9]/g,'');
+ if(receiptPhone.startsWith('00'))receiptPhone=receiptPhone.slice(2);
+ if(receiptPhone.startsWith('0'))receiptPhone=receiptPhone.slice(1);
+ if(receiptPhone.length===9)receiptPhone='967'+receiptPhone;
+ const linkedReceiptInvoice=r.invoiceId?db.invoices.find(v=>v.id===r.invoiceId):null;
+ const receiptWhatsAppText=`🧾 إشعار سند قبض - ${db.settings.name||'شبكة النائل'}
+تم تسجيل سند قبض جديد.
+
+اسم البقالة: ${r.customer}
+رقم سند القبض: ${no}
+رقم الفاتورة الآجلة: ${r.invoiceNo||linkedReceiptInvoice?.no||'غير محدد'}
+تاريخ الفاتورة: ${r.invoiceDate||linkedReceiptInvoice?.date||'-'}
+تاريخ القبض: ${r.date||'-'}
+المبلغ المقبوض: ${money(r.amount)}
+طريقة القبض: ${r.method==='bank'?'تحويل بنكي':'نقداً'}
+البيان: ${r.note||'سداد مديونية فاتورة آجلة'}
+المديونية المتبقية بعد السداد: ${money(customerLedger(r.customer).remaining)} ريال يمني.`;
+ const receiptWhatsAppUrl=receiptPhone?'https://wa.me/'+receiptPhone+'?text='+encodeURIComponent(receiptWhatsAppText):'';
+ let receiptWhatsAppWindow=null;
+ if(receiptWhatsAppUrl)receiptWhatsAppWindow=window.open('about:blank','_blank');
+ const w=window.open('','_blank');if(!w){if(receiptWhatsAppWindow)receiptWhatsAppWindow.close();alert('اسمح بفتح النوافذ المنبثقة لطباعة سند القبض ثم أعد المحاولة');return}
+ if(receiptWhatsAppWindow){window.__nailPendingWhatsAppWindow=receiptWhatsAppWindow;window.__nailPendingWhatsAppUrl=receiptWhatsAppUrl;}
  const brand=esc(db.settings.name||'شبكة النائل');
  const printDate=today();
  const safeReceiptName=String(r.customer||'صاحب_السند').trim().replace(/[\\\\/:*?"<>|]/g,'_').replace(/\\s+/g,'_');
@@ -979,7 +1021,23 @@ function printCustomerReceipt(id){
  .actions{text-align:center;margin:18px}
  @media(max-width:560px){body{padding:8px}header{padding:15px;gap:8px}.brand-logo{width:48px;height:48px;flex-basis:48px}.brand-logo svg{width:43px;height:43px}.brand-copy h1{font-size:17px}.brand-copy small{font-size:9px}.number{min-width:86px;padding:8px}.number b{font-size:16px}}
  @media print{body{padding:0;background:#fff}.receipt{margin:0;box-shadow:none;border-radius:0}.actions{display:none}}
- </style></head><body><div class="receipt"><header><div class="brand-side"><div class="brand-logo"><svg viewBox="0 0 80 80" width="54" height="54" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="35" stroke="#8BE4D3" stroke-width="2.5"/><circle cx="40" cy="40" r="27" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1.5"/><path d="M17 31C30 18 50 18 63 31M23 39C33 29 47 29 57 39M30 47C36 41 44 41 50 47" stroke="#8BE4D3" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="55" r="4.5" fill="#F5C76B"/><path d="M23 61H57" stroke="white" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/></svg></div><div class="brand-copy"><h1>${brand}</h1><small>AL-NAIL NETWORK · النظام المحاسبي الذكي</small></div></div><div class="number"><span class="receipt-mark">✓</span><div>سند قبض</div><b>${esc(no)}</b></div></header><main><div class="title">سند قبض مديونية بقالة</div><div class="grid"><div class="item"><small>اسم صاحب السند / البقالة</small><b>${esc(r.customer)}</b></div><div class="item"><small>تاريخ السند</small><b>${esc(r.date||'-')}</b></div><div class="item"><small>تاريخ اليوم / الطباعة</small><b>${esc(printDate)}</b></div><div class="item"><small>رقم الفاتورة الآجلة المرتبطة</small><b>${esc(r.invoiceNo||(r.invoiceId&&db.invoices.find(v=>v.id===r.invoiceId)?.no)||'توزيع تلقائي سابق')}</b></div><div class="item"><small>تاريخ الفاتورة الآجلة</small><b>${esc(r.invoiceDate||(r.invoiceId&&db.invoices.find(v=>v.id===r.invoiceId)?.date)||'-')}</b></div><div class="item"><small>طريقة القبض</small><b>${r.method==='bank'?'تحويل بنكي':'نقداً'}</b></div><div class="item"><small>نوع العملية</small><b>سداد فواتير آجلة</b></div></div><div class="amount"><small>المبلغ المقبوض</small><strong>${money(r.amount)} ريال يمني</strong></div><div class="note"><b>البيان:</b> ${esc(r.note||'سداد مديونية فواتير آجلة')}</div><div class="grid" style="margin-top:14px"><div class="item"><small>إجمالي المديونية قبل السداد (تقريبي حسب السجل الحالي)</small><b>${money(debtBefore)}</b></div><div class="item"><small>المتبقي الحالي بعد السداد</small><b>${money(debtAfter)}</b></div></div></main><footer>تم إصدار هذا السند إلكترونياً من ${brand} · شكراً لكم</footer></div><div class="actions"><button onclick="window.print()">طباعة سند القبض</button></div></body></html>`);
+ </style></head><body><div class="receipt"><header><div class="brand-side"><div class="brand-logo"><svg viewBox="0 0 80 80" width="54" height="54" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="35" stroke="#8BE4D3" stroke-width="2.5"/><circle cx="40" cy="40" r="27" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1.5"/><path d="M17 31C30 18 50 18 63 31M23 39C33 29 47 29 57 39M30 47C36 41 44 41 50 47" stroke="#8BE4D3" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="55" r="4.5" fill="#F5C76B"/><path d="M23 61H57" stroke="white" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/></svg></div><div class="brand-copy"><h1>${brand}</h1><small>AL-NAIL NETWORK · النظام المحاسبي الذكي</small></div></div><div class="number"><span class="receipt-mark">✓</span><div>سند قبض</div><b>${esc(no)}</b></div></header><main><div class="title">سند قبض مديونية بقالة</div><div class="grid"><div class="item"><small>اسم صاحب السند / البقالة</small><b>${esc(r.customer)}</b></div><div class="item"><small>تاريخ السند</small><b>${esc(r.date||'-')}</b></div><div class="item"><small>تاريخ اليوم / الطباعة</small><b>${esc(printDate)}</b></div><div class="item"><small>رقم الفاتورة الآجلة المرتبطة</small><b>${esc(r.invoiceNo||(r.invoiceId&&db.invoices.find(v=>v.id===r.invoiceId)?.no)||'توزيع تلقائي سابق')}</b></div><div class="item"><small>تاريخ الفاتورة الآجلة</small><b>${esc(r.invoiceDate||(r.invoiceId&&db.invoices.find(v=>v.id===r.invoiceId)?.date)||'-')}</b></div><div class="item"><small>طريقة القبض</small><b>${r.method==='bank'?'تحويل بنكي':'نقداً'}</b></div><div class="item"><small>نوع العملية</small><b>سداد فواتير آجلة</b></div></div><div class="amount"><small>المبلغ المقبوض</small><strong>${money(r.amount)} ريال يمني</strong></div><div class="note"><b>البيان:</b> ${esc(r.note||'سداد مديونية فواتير آجلة')}</div><div class="grid" style="margin-top:14px"><div class="item"><small>إجمالي المديونية قبل السداد (تقريبي حسب السجل الحالي)</small><b>${money(debtBefore)}</b></div><div class="item"><small>المتبقي الحالي بعد السداد</small><b>${money(debtAfter)}</b></div></div></main><footer>تم إصدار هذا السند إلكترونياً من ${brand} · شكراً لكم</footer></div><div class="actions"><button onclick="window.print()">طباعة سند القبض</button></div>
+ <script>
+ function openReceiptWhatsAppAfterPrint(){
+  try{
+   const openerWindow=window.opener;
+   if(openerWindow&&!openerWindow.closed&&openerWindow.__nailPendingWhatsAppWindow){
+    const wa=openerWindow.__nailPendingWhatsAppWindow;
+    const url=openerWindow.__nailPendingWhatsAppUrl;
+    openerWindow.__nailPendingWhatsAppWindow=null;
+    openerWindow.__nailPendingWhatsAppUrl='';
+    if(wa&&!wa.closed&&url)wa.location.href=url;
+   }
+  }catch(e){console.warn('WhatsApp follow-up could not open',e);}
+ }
+ window.onafterprint=openReceiptWhatsAppAfterPrint;
+ window.onload=()=>{setTimeout(()=>{try{window.focus();window.print();}catch(e){openReceiptWhatsAppAfterPrint();}},250)};
+ <\\/script></body></html>`);
  w.document.close();
 }
 function editCustomerReceipt(id){
@@ -1002,13 +1060,14 @@ function refreshSelectedGrocerDue(){
  refreshPayInvoiceOptions();
  if(!name){hint.textContent='';return}
  const ledger=customerLedger(name),due=ledger.remaining;
- hint.textContent='المديونية المتبقية على '+name+': '+money(due)+' (إجمالي الآجل: '+money(ledger.totalDue)+'، المسدد: '+money(ledger.totalPaid)+')';
+ hint.innerHTML=grocerCombinedInfoHtml(name)+'<div class="actions" style="margin-top:8px"><button class="btn green small" onclick="sendGrocerAccountWhatsApp(${JSON.stringify(name)})">إرسال كشف الحساب واتساب</button></div>';
  $('statementCustomer').value=name;renderCustomerStatement(name);
 }
 $('payCustomer').addEventListener('input',refreshSelectedGrocerDue);
 $('payCustomer').addEventListener('change',refreshSelectedGrocerDue);
 $('payCustomer').addEventListener('blur',refreshSelectedGrocerDue);
 $('statementCustomer').oninput=()=>renderCustomerStatement($('statementCustomer').value.trim());
+$('mutualGrocer').addEventListener('input',refreshMutualGrocer);$('mutualGrocer').addEventListener('change',refreshMutualGrocer);$('mutualGrocer').addEventListener('blur',refreshMutualGrocer);
 $('saveCashMove').onclick=()=>{let amount=+$('cashAmount').value||0;if(amount<=0){alert('أدخل مبلغاً صحيحاً');return}db.cashMoves.unshift({id:'M'+Date.now(),type:$('cashType').value,date:$('cashDate').value||today(),desc:$('cashDesc').value.trim(),amount});saveDB();$('cashDesc').value='';$('cashAmount').value=''};
 // قيمة الفاتورة التي دخلت الصندوق فعلياً بعد مقاصة المديونية المستحقة لصاحب البقالة.
 function invoiceCashIn(x){
@@ -1142,12 +1201,93 @@ function grocerPayableLedger(name){
 }
 function allPayableGrocerNames(){return [...new Set([...db.grocerDebts.map(x=>x.grocer),...db.grocerDebtPayments.map(x=>x.grocer),...db.invoices.filter(x=>(+x.payableOffset||0)>0).map(x=>x.customer)].filter(Boolean))]}
 function totalGrocerPayable(){return allPayableGrocerNames().reduce((sum,n)=>sum+grocerPayableLedger(n).remaining,0)}
-function saveGrocerDebt(){
- const grocer=$('owedGrocer').value.trim(),amount=+$('owedAmount').value||0;
- if(!grocer||amount<=0){alert('أدخل اسم صاحب البقالة ومبلغ الدين بشكل صحيح');return}
- db.grocerDebts.unshift({id:'GD'+Date.now(),grocer,date:$('owedDate').value||today(),amount,note:$('owedNote').value.trim()});
- saveDB();$('owedAmount').value='';$('owedNote').value='';$('owedPayGrocer').value=grocer;
- alert('تم تسجيل المديونية عليك لصاحب البقالة دون إضافتها إلى المصروفات.');
+function grocerPhoneForWhatsApp(name){
+ const g=db.grocers.find(x=>normalizeGrocerKey(x.name)===normalizeGrocerKey(name));
+ let phone=String(g?.phone||'').replace(/\D/g,'');
+ if(phone.startsWith('00'))phone=phone.slice(2);
+ if(phone.startsWith('0'))phone=phone.slice(1);
+ if(phone.length===9)phone='967'+phone;
+ return phone;
+}
+function grocerCombinedBalances(name){
+ const baseReceivable=customerLedger(name),basePayable=grocerPayableLedger(name);
+ const manual=db.grocerMutualEntries.filter(x=>x.grocer===name);
+ const manualReceivable=manual.filter(x=>x.direction==='receivable').reduce((a,x)=>a+(+x.amount||0),0);
+ const manualPayable=manual.filter(x=>x.direction==='payable').reduce((a,x)=>a+(+x.amount||0),0);
+ const receivableGross=baseReceivable.remaining+manualReceivable;
+ const payableGross=basePayable.remaining+manualPayable;
+ const mutualOffset=Math.min(receivableGross,payableGross);
+ return {
+  receivable:{...baseReceivable,manual:manualReceivable,gross:receivableGross,afterOffset:Math.max(0,receivableGross-mutualOffset)},
+  payable:{...basePayable,manual:manualPayable,gross:payableGross,afterOffset:Math.max(0,payableGross-mutualOffset)},
+  mutualOffset,net:receivableGross-payableGross
+ };
+}
+function grocerCombinedInfoHtml(name){
+ if(!name)return 'اختر صاحب البقالة لعرض كشف الحساب.';
+ const b=grocerCombinedBalances(name),r=b.receivable,p=b.payable;
+ const netLabel=b.net>0?'الصافي لك على البقالة':b.net<0?'الصافي عليك لصاحب البقالة':'الحساب متعادل';
+ return `<b>كشف حساب: ${esc(name)}</b>
+ <div class="summaryTiles" style="margin-top:8px">
+ <div class="summaryTile blue"><small>إجمالي ما لك عليه قبل الخصم</small><strong>${money(r.gross)}</strong></div>
+ <div class="summaryTile green"><small>إجمالي ما عليك له قبل الخصم</small><strong>${money(p.gross)}</strong></div>
+ <div class="summaryTile purple"><small>المقاصة التلقائية بين الحسابين</small><strong>${money(b.mutualOffset)}</strong></div>
+ <div class="summaryTile amber"><small>المتبقي لك بعد الخصم</small><strong>${money(r.afterOffset)}</strong></div>
+ <div class="summaryTile amber"><small>المتبقي عليك بعد الخصم</small><strong>${money(p.afterOffset)}</strong></div>
+ <div class="summaryTile ${b.net>=0?'green':'red'}"><small>${netLabel}</small><strong>${money(Math.abs(b.net))}</strong></div>
+ </div>
+ <div class="muted" style="margin-top:8px">تفصيل ما لك: فواتير آجلة ${money(r.totalDue)}، تحصيلات ${money(r.totalPaid)}، مديونيات إضافية مسجلة ${money(r.manual)}. تفصيل ما عليك: مديونيات مسجلة ${money(p.debts)}، دفعات ومقاصات ${money(p.paid+p.offsets)}، مديونيات إضافية ${money(p.manual)}.</div>`;
+}
+function refreshMutualGrocer(){
+ const name=$('mutualGrocer')?.value.trim()||'';
+ if($('mutualGrocerDashboard'))$('mutualGrocerDashboard').innerHTML=grocerCombinedInfoHtml(name);
+}
+function sendGrocerDebtWhatsApp(id,type){
+ const x=type==='debt'?db.grocerDebts.find(z=>z.id===id):db.grocerDebtPayments.find(z=>z.id===id);
+ if(!x)return;
+ const name=x.grocer, phone=grocerPhoneForWhatsApp(name);
+ if(!phone){alert('لا يوجد رقم هاتف مسجل لصاحب هذه البقالة. أضف الرقم من إدارة البقالات أولاً.');return}
+ const b=grocerCombinedBalances(name),isDebt=type==='debt';
+ const text=`شبكة النائل\nإشعار ${isDebt?'تسجيل مديونية':'استلام دفعة سداد'}\n\nصاحب البقالة: ${name}\nالتاريخ: ${x.date||'-'}\nنوع الحركة: ${isDebt?'مديونية جديدة عليك':'دفعة سداد لك'}\nالمبلغ: ${money(x.amount)}\nالبيان: ${x.note||'-'}\n\nحسابنا المتبادل:\nالمتبقي لك عند الشبكة (ما لك علينا): ${money(b.payable.remaining)}\nالمتبقي للشبكة عندك (ما لنا عليك): ${money(b.receivable.remaining)}\n\nيرجى مراجعة الحساب، وشكراً لك.`;
+ window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');
+}
+function sendCustomerDebtWhatsApp(invoiceId){
+ const inv=db.invoices.find(x=>x.id===invoiceId);if(!inv)return;
+ const name=(inv.customer||'').trim();if(!name){alert('الفاتورة لا تحتوي على اسم بقالة');return}
+ const phone=grocerPhoneForWhatsApp(name);if(!phone){alert('لا يوجد رقم هاتف مسجل لصاحب هذه البقالة.');return}
+ const l=customerLedger(name),entry=l.invoices.find(z=>z.invoice.id===invoiceId);
+ const amount=Math.max(0,+inv.total||0),paid=entry?.paid||0,due=entry?.due||0;
+ const text=`شبكة النائل — إشعار مديونية آجلة\n\nصاحب البقالة: ${name}\nرقم الفاتورة: ${inv.no||'-'}\nتاريخ الفاتورة: ${inv.date||'-'}\nقيمة الفاتورة الآجلة: ${money(amount)}\nالمسدد منها: ${money(paid)}\nالمتبقي على الفاتورة: ${money(due)}\nإجمالي المتبقي عليك للشبكة: ${money(l.remaining)}\n\nهذا إشعار نصي بالمديونية ولا يتطلب طباعة.`;
+ window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');
+}
+function sendGrocerAccountWhatsApp(name){
+ if(!name){alert('اختر اسم البقالة أولاً');return}
+ const phone=grocerPhoneForWhatsApp(name);if(!phone){alert('لا يوجد رقم هاتف مسجل لصاحب هذه البقالة.');return}
+ const b=grocerCombinedBalances(name),r=b.receivable,p=b.payable;
+ const text=`شبكة النائل — كشف حساب متبادل\n\nصاحب البقالة: ${name}\n\nما لك عليه:\nالإجمالي قبل الخصم: ${money(r.gross)}\nالمتبقي بعد المقاصة: ${money(r.afterOffset)}\n\nما عليك له:\nالإجمالي قبل الخصم: ${money(p.gross)}\nالمتبقي بعد المقاصة: ${money(p.afterOffset)}\n\nالمقاصة التلقائية: ${money(b.mutualOffset)}\nصافي الحساب: ${b.net>0?'لك '+money(b.net):b.net<0?'عليك '+money(Math.abs(b.net)):'متوازن'}\n\nهذا إشعار نصي بكشف الحساب ولا يتطلب طباعة.`;
+ window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');
+}
+function sendMutualEntryWhatsApp(entry){
+ const phone=grocerPhoneForWhatsApp(entry.grocer);
+ if(!phone){alert('لا يوجد رقم هاتف مسجل لصاحب هذه البقالة. أضف الرقم من إدارة البقالات أولاً.');return false}
+ const b=grocerCombinedBalances(entry.grocer);
+ const kind=entry.direction==='receivable'?'مديونية لك على البقالة':'مديونية عليك لصاحب البقالة';
+ const text=`شبكة النائل — إشعار تسجيل مديونية\n\nصاحب البقالة: ${entry.grocer}\nنوع الحركة: ${kind}\nالتاريخ: ${entry.date}\nالمبلغ المسجل: ${money(entry.amount)}\nالبيان: ${entry.note||'-'}\n\nكشف الحساب بعد التسجيل والمقاصة:\nإجمالي ما لك عليه قبل الخصم: ${money(b.receivable.gross)}\nإجمالي ما عليك له قبل الخصم: ${money(b.payable.gross)}\nالمقاصة التلقائية: ${money(b.mutualOffset)}\nالمتبقي لك بعد الخصم: ${money(b.receivable.afterOffset)}\nالمتبقي عليك بعد الخصم: ${money(b.payable.afterOffset)}\nصافي الحساب: ${b.net>0?'لك '+money(b.net):b.net<0?'عليك '+money(Math.abs(b.net)):'متوازن'}\n\nهذا إشعار نصي ولا يتطلب طباعة.`;
+ window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');
+ return true;
+}
+function saveMutualDebt(){
+ const grocer=$('mutualGrocer').value.trim(),amount=+$('mutualAmount').value||0;
+ if(!grocer||amount<=0){alert('اختر اسم البقالة وأدخل مبلغاً صحيحاً.');return}
+ const entry={id:'GM'+Date.now(),grocer,direction:$('mutualDirection').value,date:today(),amount,note:$('mutualNote').value.trim()};
+ db.grocerMutualEntries=db.grocerMutualEntries||[];
+ db.grocerMutualEntries.unshift(entry);
+ saveDB();
+ $('mutualDate').value=today();$('mutualAmount').value='';$('mutualNote').value='';
+ refreshMutualGrocer();
+ renderGrocerDebts();
+ sendMutualEntryWhatsApp(entry);
+ alert('تم حفظ المديونية وتحديث كشف الحساب والمقاصة. إذا لم يفتح واتساب، استخدم زر إرسال كشف الحساب.');
 }
 function saveGrocerDebtPayment(){
  const grocer=$('owedPayGrocer').value.trim(),amount=+$('owedPayAmount').value||0;
@@ -1157,7 +1297,7 @@ function saveGrocerDebtPayment(){
  if(amount>ledger.remaining+0.0001){alert('مبلغ الدفعة أكبر من المتبقي عليك ('+money(ledger.remaining)+'). سجّل دفعة لا تتجاوز المديونية.');return}
  const mode=$('owedPayMode')?.value||'cash';
  db.grocerDebtPayments.unshift({id:'GP'+Date.now(),grocer,date:$('owedPayDate').value||today(),amount,mode,note:$('owedPayNote').value.trim()});
- saveDB();$('owedPayAmount').value='';$('owedPayNote').value='';
+ saveDB();$('owedPayAmount').value='';$('owedPayNote').value='';refreshGrocerDebtSelection('owed');refreshGrocerDebtSelection('owedPay');
  alert(mode==='cash'?'تم تسجيل الدفع النقدي: خُصم من الصندوق ومن المديونية.':'تم تسجيل المقاصة: خُصمت من المديونية دون التأثير على الصندوق.');
 }
 function deleteGrocerDebtEntry(id,type){
@@ -1174,15 +1314,22 @@ function deleteGrocerDebtEntry(id,type){
  }
  saveDB();
 }
-function viewGrocerDebtEntry(id,type){let x=type==='debt'?db.grocerDebts.find(z=>z.id===id):type==='payment'?db.grocerDebtPayments.find(z=>z.id===id):db.invoices.find(z=>z.id===id);if(!x)return;let grocer=type==='offset'?x.customer:x.grocer,amount=type==='offset'?x.payableOffset:x.amount,kind=type==='debt'?'مديونية عليك':type==='payment'?'دفعة سداد':'مقاصة من فاتورة كروت';alert('تفاصيل الحركة\nالنوع: '+kind+'\nصاحب البقالة: '+grocer+'\nالتاريخ: '+(x.date||'-')+'\nالمبلغ: '+money(amount)+'\nالبيان: '+(type==='offset'?'فاتورة رقم '+x.no:(x.note||'-')))}
+function viewGrocerDebtEntry(id,type){let x=type==='mutual'?(db.grocerMutualEntries||[]).find(z=>z.id===id):type==='debt'?db.grocerDebts.find(z=>z.id===id):type==='payment'?db.grocerDebtPayments.find(z=>z.id===id):db.invoices.find(z=>z.id===id);if(!x)return;let grocer=type==='offset'?x.customer:x.grocer,amount=type==='offset'?x.payableOffset:x.amount,kind=type==='mutual'?(x.direction==='receivable'?'مديونية لك على البقالة':'مديونية عليك لصاحب البقالة'):type==='debt'?'مديونية عليك':type==='payment'?'دفعة سداد':'مقاصة من فاتورة كروت';alert('تفاصيل الحركة\nالنوع: '+kind+'\nصاحب البقالة: '+grocer+'\nالتاريخ: '+(x.date||'-')+'\nالمبلغ: '+money(amount)+'\nالبيان: '+(type==='offset'?'فاتورة رقم '+x.no:(x.note||'-')))}
 function printGrocerDebtEntry(id,type){let x=type==='debt'?db.grocerDebts.find(z=>z.id===id):type==='payment'?db.grocerDebtPayments.find(z=>z.id===id):db.invoices.find(z=>z.id===id);if(!x)return;if(type==='offset'){printInvoice(id);return}let grocer=x.grocer,amount=x.amount,kind=type==='debt'?'مديونية عليك':'دفعة سداد';let w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+kind+'</title><body style="font:16px Tahoma;padding:30px"><h2>شبكة النائل — '+kind+'</h2><p>صاحب البقالة: '+esc(grocer)+'</p><p>التاريخ: '+esc(x.date||'-')+'</p><p>المبلغ: '+money(amount)+'</p><p>البيان: '+esc(x.note||'-')+'</p><button onclick="print()">طباعة</button></body></html>');w.document.close()}
 function editGrocerDebtEntry(id,type){let arr=type==='debt'?db.grocerDebts:db.grocerDebtPayments,x=arr.find(z=>z.id===id);if(!x)return;let amount=prompt('أدخل المبلغ الجديد:',String(x.amount));if(amount===null)return;amount=Number(amount);if(!Number.isFinite(amount)||amount<=0){alert('أدخل مبلغاً صحيحاً');return}let grocer=prompt('اسم صاحب البقالة:',x.grocer);if(grocer===null)return;if(!grocer.trim()){alert('الاسم مطلوب');return}let date=prompt('التاريخ (YYYY-MM-DD):',x.date||today());if(date===null)return;let note=prompt('البيان:',x.note||'');if(note===null)return;let mode=x.mode||'cash';if(type==='payment'){let modeChoice=prompt('طريقة التسوية: اكتب cash للدفع النقدي من الصندوق أو offset للتسوية دون حركة صندوق:',mode);if(modeChoice===null)return;if(!['cash','offset'].includes(modeChoice)){alert('اكتب cash أو offset فقط');return}mode=modeChoice;let otherPaid=db.grocerDebtPayments.filter(z=>z.grocer===grocer.trim()&&z.id!==id).reduce((a,z)=>a+(+z.amount||0),0);let debt=db.grocerDebts.filter(z=>z.grocer===grocer.trim()).reduce((a,z)=>a+(+z.amount||0),0);let offsets=db.invoices.filter(z=>(z.customer||'').trim()===grocer.trim()).reduce((a,z)=>a+(+z.payableOffset||0),0);if(amount+otherPaid>Math.max(0,debt-offsets)+0.0001){alert('مجموع الدفعات يتجاوز المديونية المتبقية لهذا الاسم.');return}}x.amount=amount;x.grocer=grocer.trim();x.date=date.trim();x.note=note;if(type==='payment')x.mode=mode;saveDB()}
+function sendMutualEntryWhatsAppById(id){
+ const entry=(db.grocerMutualEntries||[]).find(x=>x.id===id);if(entry)sendMutualEntryWhatsApp(entry);
+}
+function deleteMutualEntry(id){
+ if(!confirm('حذف حركة المديونية المحددة؟ سيتم إعادة حساب المقاصة والصافي دون حذف أي حركة أخرى.'))return;
+ db.grocerMutualEntries=(db.grocerMutualEntries||[]).filter(x=>x.id!==id);saveDB();refreshMutualGrocer();renderGrocerDebts();
+}
 function renderGrocerDebts(){
  const summary=$('grocerDebtSummary'),history=$('grocerDebtHistory');if(!summary||!history)return;
- const names=allPayableGrocerNames();
- summary.innerHTML=names.length?`<div class="tablewrap"><table><thead><tr><th>صاحب البقالة</th><th>إجمالي المديونية</th><th>المدفوع نقداً</th><th>المقاصة بالفواتير</th><th>المتبقي عليك</th></tr></thead><tbody>${names.map(n=>{const l=grocerPayableLedger(n);return `<tr><td>${esc(n)}</td><td>${money(l.debts)}</td><td>${money(l.paid)}</td><td>${money(l.offsets)}</td><td><b>${money(l.remaining)}</b></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مديونيات عليك مسجلة</div>';
- const rows=[...db.grocerDebts.map(x=>({...x,kind:'مديونية عليك',type:'debt'})),...db.grocerDebtPayments.map(x=>({...x,kind:'دفعة سداد',type:'payment'})),...db.invoices.filter(x=>(+x.payableOffset||0)>0).map(x=>({id:x.id,grocer:x.customer,date:x.date,amount:x.payableOffset,note:'فاتورة رقم '+x.no,kind:'مقاصة من فاتورة كروت',type:'offset',invoice:x}))].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- history.innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>صاحب البقالة</th><th>نوع الحركة</th><th>المبلغ</th><th>البيان</th><th>إجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date||'-')}</td><td>${esc(x.grocer)}</td><td>${x.kind}</td><td>${money(x.amount)}</td><td>${esc(x.note||'-')}</td><td><button class="btn small" onclick="viewGrocerDebtEntry('${x.id}','${x.type}')">عرض</button> <button class="btn secondary small" onclick="printGrocerDebtEntry('${x.id}','${x.type}')">طباعة</button> ${x.type==='offset'?`<button class="btn secondary small" onclick="editInvoice('${x.id}')">تعديل الفاتورة</button>`:`<button class="btn small" onclick="editGrocerDebtEntry('${x.id}','${x.type}')">تعديل</button>`} ${x.type==='offset'?'':`<button class="btn red small" onclick="deleteGrocerDebtEntry('${x.id}','${x.type}')">حذف</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات بعد</div>';
+ const names=[...new Set([...allPayableGrocerNames(),...(db.grocerMutualEntries||[]).map(x=>x.grocer),...db.grocers.map(x=>x.name)])].filter(Boolean);
+ summary.innerHTML=names.length?`<div class="tablewrap"><table><thead><tr><th>صاحب البقالة</th><th>ما لك عليه قبل الخصم</th><th>ما عليك له قبل الخصم</th><th>المقاصة</th><th>الصافي بعد الخصم</th></tr></thead><tbody>${names.map(n=>{const b=grocerCombinedBalances(n);return `<tr><td>${esc(n)}</td><td>${money(b.receivable.gross)}</td><td>${money(b.payable.gross)}</td><td>${money(b.mutualOffset)}</td><td><b>${b.net>0?'لك '+money(b.net):b.net<0?'عليك '+money(Math.abs(b.net)):'متوازن'}</b></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حسابات مسجلة</div>';
+ const rows=[...(db.grocerMutualEntries||[]).map(x=>({...x,kind:x.direction==='receivable'?'مديونية لك على البقالة':'مديونية عليك لصاحب البقالة',type:'mutual'})),...db.grocerDebts.map(x=>({...x,kind:'مديونية عليك',type:'debt'})),...db.grocerDebtPayments.map(x=>({...x,kind:'دفعة سداد',type:'payment'})),...db.invoices.filter(x=>(+x.payableOffset||0)>0).map(x=>({id:x.id,grocer:x.customer,date:x.date,amount:x.payableOffset,note:'فاتورة رقم '+x.no,kind:'مقاصة من فاتورة كروت',type:'offset',invoice:x}))].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ history.innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>صاحب البقالة</th><th>نوع الحركة</th><th>المبلغ</th><th>البيان</th><th>إجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date||'-')}</td><td>${esc(x.grocer)}</td><td>${x.kind}</td><td>${money(x.amount)}</td><td>${esc(x.note||'-')}</td><td><button class="btn small" onclick="viewGrocerDebtEntry('${x.id}','${x.type}')">عرض</button> ${x.type==='mutual'?'':`<button class="btn secondary small" onclick="printGrocerDebtEntry('${x.id}','${x.type}')">طباعة</button>`} ${x.type==='offset'?`<button class="btn secondary small" onclick="editInvoice('${x.id}')">تعديل الفاتورة</button>`:x.type==='mutual'?'':`<button class="btn small" onclick="editGrocerDebtEntry('${x.id}','${x.type}')">تعديل</button>`} ${x.type==='offset'?'':x.type==='mutual'?`<button class="btn small" onclick="sendMutualEntryWhatsAppById('${x.id}')">واتساب</button> <button class="btn red small" onclick="deleteMutualEntry('${x.id}')">حذف</button>`:`<button class="btn small" onclick="sendGrocerDebtWhatsApp('${x.id}','${x.type}')">واتساب</button> <button class="btn red small" onclick="deleteGrocerDebtEntry('${x.id}','${x.type}')">حذف</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات بعد</div>';
 }
 function renderStockDashboard(){
  const box=$('stockDashboard');if(!box)return;
@@ -1371,7 +1518,7 @@ $('subSearch').addEventListener('input',renderSubscriptions);
 $('subStart').value=today();$('subCollectDate').value=today();
 window.viewSubscription=viewSubscription;window.printSubscription=printSubscription;window.editSubscription=editSubscription;window.deleteSubscription=deleteSubscription;
 
-function refreshAll(){refreshHome();renderInvoices();renderItems();renderExpenses();renderSubscriptions();renderReports();refreshSettings();refreshGrocerOptions();if($('grocerList'))renderGrocers();if($('cashLedger'))renderCashbox();if($('grocerDebtSummary'))renderGrocerDebts();if($('statementCustomer')&&$('statementCustomer').value)renderCustomerStatement($('statementCustomer').value.trim())}
+function refreshAll(){refreshHome();renderInvoices();renderItems();renderExpenses();renderSubscriptions();renderReports();refreshSettings();refreshGrocerOptions();if($('grocerList'))renderGrocers();if($('cashLedger'))renderCashbox();if($('grocerDebtSummary'))renderGrocerDebts();if($('mutualGrocer'))refreshMutualGrocer();if($('statementCustomer')&&$('statementCustomer').value)renderCustomerStatement($('statementCustomer').value.trim())}
 $('invDate').value=today();$('expDate').value=today();$('payDate').value=today();refreshPayInvoiceOptions();$('cashDate').value=today();$('bankTransferDate').value=today();clearInvoice();refreshAll();
 const DAILY_BACKUP_DB='nail_network_daily_backups_v1',DAILY_BACKUP_STORE='snapshots';
 function openDailyBackupDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('المتصفح لا يدعم النسخ المحلية'));return}let r=indexedDB.open(DAILY_BACKUP_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DAILY_BACKUP_STORE))r.result.createObjectStore(DAILY_BACKUP_STORE,{keyPath:'date'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
