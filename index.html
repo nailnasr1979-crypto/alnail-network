@@ -307,7 +307,7 @@ th{background:#eff6ff !important;color:#1e3a8a !important}
 <div class="panel">
 <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">أصناف الفاتورة</h2><button class="btn green no-print" id="addLine">+ إضافة صنف</button></div>
 <div class="muted" style="margin:8px 0 12px">اختر الصنف الأول، ثم أضف أي عدد من الأصناف الأخرى في نفس الفاتورة. يمكنك تعديل السعر والكمية لكل صنف.</div>
-<div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>طريقة الحساب</th><th>النسبة %</th><th>الإجمالي</th><th>حذف</th></tr></thead><tbody id="lines"></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>طريقة الحساب</th><th>النسبة %</th><th>الإجمالي</th><th>حالة الدفع</th><th>حذف</th></tr></thead><tbody id="lines"></tbody></table></div>
 <div class="panel" style="margin-top:14px;border:1px dashed #2563eb;background:#f8fbff">
 <h3 style="margin-top:0">دعم مجاني للزبون (يُخصم من المخزون دون احتساب مبلغ)</h3>
 <div class="muted" style="margin-bottom:10px">سجّل الكروت التي تسلمها للعميل مجاناً أو مقابل وضع جهاز لديه أو مقابل اتفاق/خدمة. تُخصم الكمية من المخزون فقط، ولا تُسجّل مبيعات أو إيراداً ولا تؤثر على الصندوق أو العمولة.</div>
@@ -598,7 +598,7 @@ function itemOptions(selected=''){return '<option value="">اختر الصنف</
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addLine(data={}){
  lineCounter++;let tr=document.createElement('tr');tr.dataset.id=lineCounter;
- tr.innerHTML=`<td><select class="lineItem">${itemOptions(data.itemId||'')}</select></td><td><input class="lineQty" type="number" min="0" step="any" value="${data.qty??1}"></td><td><input class="linePrice" type="number" min="0" step="any" value="${data.price??''}"></td><td><select class="lineMode" style="min-width:112px"><option value="percent">نسبة</option><option value="fixed">سعر ثابت</option></select></td><td><input class="lineRate" type="number" min="0" max="100" step="0.01" style="min-width:75px" value="${data.commissionRate??''}" placeholder="%"></td><td class="lineTotal">0</td><td><button type="button" class="btn red small removeLine">حذف</button></td>`;
+ tr.innerHTML=`<td><select class="lineItem">${itemOptions(data.itemId||'')}</select></td><td><input class="lineQty" type="number" min="0" step="any" value="${data.qty??1}"></td><td><input class="linePrice" type="number" min="0" step="any" value="${data.price??''}"></td><td><select class="lineMode" style="min-width:112px"><option value="percent">نسبة</option><option value="fixed">سعر ثابت</option></select></td><td><input class="lineRate" type="number" min="0" max="100" step="0.01" style="min-width:75px" value="${data.commissionRate??''}" placeholder="%"></td><td class="lineTotal">0</td><td><label style="display:flex;align-items:center;gap:5px;white-space:nowrap"><input class="linePaid" type="checkbox" ${data.paid===undefined?($('invPay').value==='cash'?'checked':''):(data.paid?'checked':'')}> مدفوع</label></td><td><button type="button" class="btn red small removeLine">حذف</button></td>`;
  $('lines').appendChild(tr);
  let sel=tr.querySelector('.lineItem'),price=tr.querySelector('.linePrice'),rate=tr.querySelector('.lineRate'),mode=tr.querySelector('.lineMode');
  const syncMode=()=>{let fixed=mode.value==='fixed';rate.disabled=fixed;rate.style.opacity=fixed?'.45':'1';};
@@ -626,7 +626,7 @@ $('addLine').onclick=()=>addLine();$('addSupportLine').onclick=()=>addSupportLin
 function clearInvoice(){editingId=null;$('invoiceTitle').textContent='إنشاء فاتورة جديدة';$('invNo').value=nextInvoiceNo();$('invDate').value=today();$('invCustomer').value='';$('invPay').value='cash';$('invDiscount').value=0;$('invRateMode').value='auto';$('invCustomRate').value=0;$('customRateWrap').style.display='none';$('invNotes').value='';$('modemRenewalPrice').value=0;$('lines').innerHTML='';$('supportLines').innerHTML='';addLine();$('cancelEdit').classList.add('hidden')}
 $('clearInvoice').onclick=clearInvoice;$('cancelEdit').onclick=()=>{clearInvoice();go('invoices')};
 $('saveInvoice').onclick=()=>{
-let no=$('invNo').value.trim(),rows=[...document.querySelectorAll('#lines tr')].map(tr=>({itemId:tr.querySelector('.lineItem').value,qty:+tr.querySelector('.lineQty').value||0,price:+tr.querySelector('.linePrice').value||0,commissionMode:tr.querySelector('.lineMode').value,commissionRate:tr.querySelector('.lineRate').value===''?invoiceRate():(+tr.querySelector('.lineRate').value||0)})).filter(x=>x.itemId&&x.qty>0),supportRows=getSupportRows();
+let no=$('invNo').value.trim(),rows=[...document.querySelectorAll('#lines tr')].map(tr=>({itemId:tr.querySelector('.lineItem').value,qty:+tr.querySelector('.lineQty').value||0,price:+tr.querySelector('.linePrice').value||0,commissionMode:tr.querySelector('.lineMode').value,commissionRate:tr.querySelector('.lineRate').value===''?invoiceRate():(+tr.querySelector('.lineRate').value||0),paid:!!tr.querySelector('.linePaid')?.checked})).filter(x=>x.itemId&&x.qty>0),supportRows=getSupportRows();
 if(!no){alert('أدخل رقم الفاتورة');return}if(!$('invCustomer').value.trim()){alert('أدخل اسم العميل أو البقالة قبل حفظ الفاتورة حتى يظهر الاسم في الطباعة');$('invCustomer').focus();return}if(!rows.length&&!supportRows.length){alert('أضف صنفاً للبيع أو كمية دعم مجانية');return}
 if(db.invoices.some(x=>x.no===no&&x.id!==editingId)){alert('رقم الفاتورة مستخدم مسبقاً');return}
 let old=db.invoices.find(x=>x.id===editingId);
@@ -650,8 +650,24 @@ saveDB();alert(old?'تم تحديث الفاتورة والمخزون وإعاد
 };
 function editInvoice(id){let x=db.invoices.find(v=>v.id===id);if(!x)return;editingId=id;go('invoice');$('invoiceTitle').textContent='تعديل الفاتورة رقم '+x.no;$('invNo').value=x.no;$('invDate').value=x.date;$('invCustomer').value=x.customer;$('invPay').value=x.pay;$('invRateMode').value=x.rateMode||'auto';$('invCustomRate').value=x.ratePercent??0;$('customRateWrap').style.display=$('invRateMode').value==='custom'?'block':'none';$('invDiscount').value=x.discount;$('invNotes').value=x.notes||'';$('modemRenewalPrice').value=x.modemRenewal||0;$('lines').innerHTML='';x.rows.forEach(addLine);$('supportLines').innerHTML='';(x.supportRows||[]).forEach(addSupportLine);$('cancelEdit').classList.remove('hidden');calcInvoice()}
 function deleteInvoice(id){let x=db.invoices.find(v=>v.id===id);if(!x||!confirm('هل تريد حذف الفاتورة '+x.no+'؟'))return;db.changes.push({date:new Date().toLocaleString('ar'),no:x.no,oldTotal:x.total,newTotal:0,description:'حذف الفاتورة'});if(x.stockApplied){x.rows.forEach(r=>{let it=db.items.find(i=>i.id===r.itemId);if(it)it.stock=(+it.stock||0)+(+r.qty||0)});(x.supportRows||[]).forEach(r=>{let it=db.items.find(i=>i.id===r.itemId);if(it)it.stock=(+it.stock||0)+(+r.qty||0)})}db.invoices=db.invoices.filter(v=>v.id!==id);saveDB()}
-function renderInvoices(){let q=($('searchInvoice').value||'').toLowerCase();let arr=db.invoices.filter(x=>x.no.toLowerCase().includes(q)||(x.customer||'').toLowerCase().includes(q));$('invoiceList').innerHTML=arr.length?`<div class="tablewrap"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الأصناف</th><th>الدفع</th><th>الإجمالي</th><th>حالة الحساب</th><th>إجراءات</th></tr></thead><tbody>${arr.map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td>${esc(x.customer)}</td><td>${x.rows.length} بيع + ${(x.supportRows||[]).length} دعم</td><td>${x.pay==='cash'?'نقدي':'آجل'}</td><td>${money(x.total)}</td><td>${x.pay==='credit'?(()=>{let l=customerLedger(x.customer||'').invoices.find(z=>z.invoice.id===x.id);return l?(l.due<=0.001?'<span class="status">مسددة</span>':l.paid>0?'<span class="status partial">مسدد جزئياً</span>':'<span class="status due">آجل / مستحق</span>'):'<span class="status due">آجل</span>'})():'<span class="status">نقدي</span>'}</td><td><button class="btn green small" title="عرض تفاصيل الفاتورة دون تعديل" onclick="viewHomeInvoice('${x.id}')">عرض</button> <button class="btn secondary small" onclick="editInvoice('${x.id}')">تعديل</button> <button class="btn secondary small" onclick="printInvoice('${x.id}')">طباعة</button> <button class="btn red small" onclick="deleteInvoice('${x.id}')">حذف</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير حتى الآن</div>'}
+function renderInvoices(){let q=($('searchInvoice').value||'').toLowerCase();let arr=db.invoices.filter(x=>x.no.toLowerCase().includes(q)||(x.customer||'').toLowerCase().includes(q));$('invoiceList').innerHTML=arr.length?`<div class="tablewrap"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الأصناف</th><th>الدفع</th><th>الإجمالي</th><th>حالة الحساب</th><th>إجراءات</th></tr></thead><tbody>${arr.map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td>${esc(x.customer)}</td><td>${x.rows.length} بيع + ${(x.supportRows||[]).length} دعم</td><td>${x.pay==='cash'?'نقدي':'آجل'}</td><td>${money(x.total)}</td><td>${x.pay==='credit'?(()=>{let l=customerLedger(x.customer||'').invoices.find(z=>z.invoice.id===x.id);return l?(l.due<=0.001?'<span class="status">مسددة</span>':l.paid>0?'<span class="status partial">مسدد جزئياً</span>':'<span class="status due">آجل / مستحق</span>'):'<span class="status due">آجل</span>'})():'<span class="status">نقدي</span>'}</td><td><button class="btn green small" title="عرض تفاصيل الفاتورة دون تعديل" onclick="viewHomeInvoice('${x.id}')">عرض</button> <button class="btn secondary small" onclick="editInvoice('${x.id}')">تعديل</button> <button class="btn secondary small" onclick="printInvoice('${x.id}')">طباعة</button> <button class="btn green small" onclick="sendInvoiceWhatsApp('${x.id}')">مشاركة واتساب</button> <button class="btn red small" onclick="deleteInvoice('${x.id}')">حذف</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد فواتير حتى الآن</div>'}
 $('searchInvoice').oninput=renderInvoices;
+
+function sendInvoiceWhatsApp(id){
+ const inv=db.invoices.find(v=>v.id===id);if(!inv)return;
+ const customer=String(inv.customer||'').trim();
+ if(!customer){alert('لا يوجد اسم عميل مسجل في الفاتورة.');return;}
+ const phone=grocerPhoneForWhatsApp(customer);
+ if(!phone){alert('لا يوجد رقم واتساب مسجل لهذه البقالة. أضف الرقم من إدارة البقالات.');return;}
+ const ledger=customerLedger(customer),entry=ledger.invoices.find(z=>z.invoice.id===id);
+ const paid=entry?.paid||0,due=entry?.due??invoiceLineUnpaidTotal(inv);
+ const rows=(inv.rows||[]).map((r,i)=>`${i+1}) ${r.itemName||'صنف'} — الكمية ${formatCardQty(r.qty)} — ${r.paid?'مدفوع':'غير مدفوع'} — القيمة ${money(invoiceLineNetAmount(inv,r))}`);
+ const remains=invoiceItemBalances(inv,paid).filter(z=>z.remainingQty>0.0001);
+ const remainingText=remains.length?remains.map(z=>`${z.name}: متبقي ${formatCardQty(z.remainingQty)}، القيمة ${money(z.remainingValue)}`).join('\n'):'لا توجد أصناف متبقية.';
+ const message=`🧾 فاتورة شبكة النائل\nرقم الفاتورة: ${inv.no}\nالتاريخ: ${inv.date||'-'}\nالعميل: ${customer}\n\nتفاصيل الأصناف:\n${rows.join('\n')}\n\nإجمالي الفاتورة: ${money(inv.total)}\nالمتبقي على البقالة: ${money(due)}\n\n${remainingText}`;
+ window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
+}
+
 function printInvoice(id){
  let x=db.invoices.find(v=>v.id===id);if(!x)return;
  // الفواتير القديمة التي حُفظت دون اسم: اطلب الاسم الآن واحفظه داخل الفاتورة حتى لا يتكرر الطلب.
@@ -665,9 +681,8 @@ function printInvoice(id){
  }
  const ledger=x.pay==='credit'?customerLedger(x.customer||'').invoices.find(z=>z.invoice.id===x.id):null;
  const status=x.pay==='credit'?(ledger?(ledger.due<=0.001?'مسددة':ledger.paid>0?'مسددة جزئياً':'مستحقة'):'مستحقة'):'مدفوعة';
- const remainingPrintGroups=x.pay==='credit'?invoiceItemBalances(x,ledger?.paid||0).filter(z=>z.remainingQty>0.0001):[];
- const remainingPrintOptions=remainingPrintGroups.map((z,i)=>`<label class="remain-option"><input type="checkbox" class="remain-category" data-index="${i}"><span>${esc(z.name)} — المتبقي ${formatCardQty(z.remainingQty)}</span></label>`).join('');
- const remainingPrintRows=remainingPrintGroups.map((z,i)=>`<tr data-remain-row="${i}" hidden><td>${esc(z.name)}</td><td>${formatCardQty(z.qty)}</td><td>${formatCardQty(z.paidQty)}</td><td><b>${formatCardQty(z.remainingQty)}</b></td><td>${money(z.remainingValue)}</td></tr>`).join('');
+ const remainingPrintGroups=invoiceItemBalances(x,ledger?.paid||0).filter(z=>z.remainingQty>0.0001);
+ const remainingPrintRows=remainingPrintGroups.map((z,i)=>`<tr><td>${esc(z.name)}</td><td>${formatCardQty(z.qty)}</td><td>${formatCardQty(z.paidQty)}</td><td><b>${formatCardQty(z.remainingQty)}</b></td><td>${money(z.remainingValue)}</td></tr>`).join('');
 
  // افتح نافذة الفاتورة مباشرة من ضغطة المستخدم حتى لا يمنعها حاجب النوافذ المنبثقة.
  const invoicePrintWindow=window.open('','_blank');
@@ -721,17 +736,11 @@ tr{break-inside:avoid;break-after:auto}
 .print-foot{break-inside:avoid}
 }
 </style></head><body>
-<div class="print-options" id="printOptions">
- <div class="print-options-head"><b>خيارات إضافية للفاتورة</b><small>اختياري — لن يظهر أي بيان عن المتبقي في الفاتورة إلا عند تفعيلك له.</small></div>
- <label class="remain-master"><input type="checkbox" id="showRemainingOptions"> إظهار الكروت المتبقية عند البقالة في الفاتورة</label>
- <div id="remainingCategoryOptions" hidden>${remainingPrintOptions||'<span class="muted">لا توجد كميات متبقية في هذه الفاتورة.</span>'}</div>
- <div class="print-actions"><button type="button" onclick="invoicePrintRequested=true;invoiceAfterPrintHandled=false;window.print()">طباعة الفاتورة</button></div>
-</div>
 <main class="invoice-sheet">
 <header class="print-head"><div class="brand-side"><div class="brand-symbol">✦</div><div><h2>${esc(db.settings.name)}</h2><p>نظام المبيعات وإدارة الشبكة • فاتورة مبيعات رسمية</p></div></div><div class="invoice-stamp"><b>رقم الفاتورة</b><strong>${esc(x.no)}</strong></div></header>
 <div class="section-label">بيانات الفاتورة والعميل</div><div class="print-meta"><div><b>تاريخ الإصدار</b><span>${esc(x.date)}</span></div><div><b>العميل / البقالة</b><span>${esc(String(x.customer||'').trim())}</span></div><div><b>طريقة الدفع</b><span class="pay-chip ${x.pay==='credit'?'credit':''}">${x.pay==='credit'?'آجل':'نقدي'}</span></div><div><b>حالة الحساب</b><span>${status}</span></div><div><b>نسبة العمولة</b><span>${x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash)}%</span></div><div><b>ملاحظات</b><span>${esc(x.notes||'لا توجد ملاحظات')}</span></div></div>
 <div class="section-label">تفاصيل الأصناف</div><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>طريقة الحساب</th><th>النسبة</th><th>الإجمالي</th></tr></thead><tbody>${x.rows.map(r=>{let it=db.items.find(i=>i.id===r.itemId);return `<tr><td>${esc(r.itemName||it?.name||'صنف محذوف')}</td><td>${r.qty}</td><td>${money(r.price)}</td><td>${r.commissionMode==='fixed'?'سعر ثابت بدون عمولة':'نسبة'}</td><td>${r.commissionMode==='fixed'?'—':(r.commissionRate??x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash))+'%'}</td><td><b>${money(r.qty*r.price)}</b></td></tr>`}).join('')}${(+x.modemRenewal||0)>0?`<tr><td>تجديد اشتراك</td><td>1</td><td>${money(x.modemRenewal)}</td><td>سعر ثابت بدون عمولة</td><td>—</td><td><b>${money(x.modemRenewal)}</b></td></tr>`:''}</tbody></table>
-${x.pay==='credit'?`<section id="remainingPrintSection" hidden><div class="support-title" style="background:#e8f4ff;color:#14527a;border-color:#bddcf2">الكروت المتبقية عند البقالة — الأصناف المحددة فقط</div><table><thead><tr><th>الصنف</th><th>الكمية الأصلية</th><th>المسدد منها</th><th>المتبقي عند البقالة</th><th>قيمة المتبقي</th></tr></thead><tbody>${remainingPrintRows}</tbody></table></section>`:''}
+${x.pay==='credit'?`<section id="remainingPrintSection" hidden><div class="support-title" style="background:#e8f4ff;color:#14527a;border-color:#bddcf2">الأصناف غير المدفوعة والمتبقية عند البقالة</div><table><thead><tr><th>الصنف</th><th>الكمية الأصلية</th><th>المسدد منها</th><th>المتبقي عند البقالة</th><th>قيمة المتبقي</th></tr></thead><tbody>${remainingPrintRows}</tbody></table></section>`:''}
 ${(x.supportRows||[]).length?`<div class="support-title">✦ تسليم كروت خارج المبيعات — لا تدخل في الصندوق أو الأرباح</div><table class="support-table"><thead><tr><th>الصنف</th><th>الكمية</th><th>سبب التسليم</th><th>البيان</th></tr></thead><tbody>${x.supportRows.map(r=>`<tr><td>${esc(r.itemName||'صنف')}</td><td>${r.qty}</td><td>${r.reason==='device'?'مقابل جهاز':r.reason==='service'?'مقابل خدمة / اتفاق':r.reason==='other'?'مقابل آخر':'مجاني بدون مقابل'}</td><td>${esc(r.note||'-')}</td></tr>`).join('')}</tbody></table>`:''}
 <div class="bottom-layout"><aside class="thank-card"><strong>شكراً لاختياركم شبكة النائل</strong><p>نسعد بخدمتكم دائماً، ونتمنى لكم تجربة مميزة واتصالاً أسرع وأفضل.<br>يرجى الاحتفاظ بهذه الفاتورة للرجوع إليها عند الحاجة.</p></aside><section class="print-total"><div class="total-row"><span>إجمالي الأصناف</span><b>${money(x.sub)}</b></div><div class="total-row"><span>الخصم</span><b>${money(x.discount)}</b></div><div class="total-row rate"><span>نسبة العمولة</span><b>${x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash)}%</b></div><div class="total-row"><span>العمولة</span><b>${money(x.commission)}</b></div><div class="final"><span>الإجمالي النهائي</span><span>${money(x.total)}</span></div></section></div>
 <footer class="print-foot"><b>شبكة النائل</b> • فاتورة إلكترونية صادرة من النظام المحاسبي • شكراً لثقتكم بنا</footer></main><script>
@@ -851,14 +860,35 @@ function renderItems(){$('itemList').innerHTML=db.items.length?`<div class="tabl
 function normalizeGrocerKey(value){
  return String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/[ـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 }
+
+function invoiceHasLinePaymentFlags(inv){
+ return Array.isArray(inv?.rows)&&inv.rows.some(r=>Object.prototype.hasOwnProperty.call(r,'paid'));
+}
+function invoiceLineNetAmount(inv,row){
+ const rows=Array.isArray(inv?.rows)?inv.rows:[];
+ const rawTotal=rows.reduce((a,r)=>a+Math.max(0,(+r.qty||0)*(+r.price||0)),0);
+ const raw=Math.max(0,(+row.qty||0)*(+row.price||0));
+ const sub=Math.max(0,+inv.sub||rawTotal+(+inv.modemRenewal||0));
+ const discount=Math.max(0,+inv.discount||0);
+ const ratio=sub>0?Math.min(1,discount/sub):0;
+ const commission=row.commissionMode==='fixed'?0:raw*(1-ratio)*(Math.max(0,+row.commissionRate||0)/100);
+ return Math.max(0,raw*(1-ratio)-commission);
+}
+function invoiceLineUnpaidTotal(inv){
+ if(!invoiceHasLinePaymentFlags(inv))return Math.max(0,(+inv.total||0)-Math.min(Math.max(0,+inv.total||0),Math.max(0,+inv.payableOffset||0)));
+ let due=(inv.rows||[]).reduce((a,r)=>a+(!r.paid?invoiceLineNetAmount(inv,r):0),0);
+ if(inv.pay==='credit')due+=Math.max(0,+inv.modemRenewal||0);
+ return Math.min(Math.max(0,+inv.total||0),due);
+}
 function isCreditInvoice(inv){
+ if(invoiceHasLinePaymentFlags(inv))return invoiceLineUnpaidTotal(inv)>0.0001;
  const value=String(inv.pay??inv.paymentType??inv.payment??'').trim().toLowerCase();
  return ['credit','deferred','later','اجل','آجل','بالاجل','بالآجل','دين','ذمم','على الحساب'].includes(value) || inv.isCredit===true;
 }
 function customerInvoices(name){const key=normalizeGrocerKey(name);return db.invoices.filter(x=>normalizeGrocerKey(x.customer)===key)}
 function customerLedger(name){
  let invoices=customerInvoices(name).filter(isCreditInvoice).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
- let baseAmount=inv=>Math.max(0,(+inv.total||0)-Math.min(Math.max(0,+inv.total||0),Math.max(0,+inv.payableOffset||0)));
+ let baseAmount=inv=>invoiceHasLinePaymentFlags(inv)?invoiceLineUnpaidTotal(inv):Math.max(0,(+inv.total||0)-Math.min(Math.max(0,+inv.total||0),Math.max(0,+inv.payableOffset||0)));
  let payments=db.payments.filter(x=>normalizeGrocerKey(x.customer)===normalizeGrocerKey(name)).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  let remaining=new Map(invoices.map(x=>[x.id,baseAmount(x)])),paidBy=new Map(invoices.map(x=>[x.id,0])),allocations=[];
  payments.forEach(pay=>{
@@ -874,20 +904,22 @@ function customerLedger(name){
 function customerDue(name){return customerLedger(name).remaining}
 function invoiceItemBalances(invoice,paidAmount){
  const rows=Array.isArray(invoice?.rows)?invoice.rows:[];
- const total=Math.max(0,+invoice.total||0);
- const payableOffset=Math.min(total,Math.max(0,+invoice.payableOffset||0));
- const invoiceDue=Math.max(0,total-payableOffset);
- const rawRows=rows.map((r,index)=>({r,index,raw:Math.max(0,(+r.qty||0)*(+r.price||0))}));
- const rawTotal=rawRows.reduce((a,x)=>a+x.raw,0);
- let leftPaid=Math.min(invoiceDue,Math.max(0,+paidAmount||0));
- return rawRows.map(x=>{
-  const dueValue=rawTotal>0?invoiceDue*(x.raw/rawTotal):0;
-  const paidValue=Math.min(dueValue,leftPaid);
-  leftPaid=Math.max(0,leftPaid-paidValue);
-  const remainingValue=Math.max(0,dueValue-paidValue);
-  const qty=+x.r.qty||0;
-  const remainingQty=dueValue>0?qty*(remainingValue/dueValue):qty;
-  return {name:x.r.itemName||db.items.find(i=>i.id===x.r.itemId)?.name||'صنف',qty,paidQty:Math.max(0,qty-remainingQty),remainingQty,remainingValue,dueValue};
+ const hasFlags=invoiceHasLinePaymentFlags(invoice);
+ const raw=rows.map(r=>({r,qty:Math.max(0,+r.qty||0),value:invoiceLineNetAmount(invoice,r)}));
+ let items=raw.map(x=>{
+  const unpaid=hasFlags?!x.r.paid:invoice.pay==='credit';
+  return {name:x.r.itemName||db.items.find(i=>i.id===x.r.itemId)?.name||'صنف',qty:x.qty,net:x.value,remainingValue:unpaid?x.value:0};
+ });
+ let left=Math.max(0,+paidAmount||0);
+ for(const item of items){
+  if(left<=0)break;
+  const used=Math.min(item.remainingValue,left);
+  item.remainingValue-=used;left-=used;
+ }
+ return items.map(x=>{
+  const ratio=x.net>0?Math.min(1,x.remainingValue/x.net):0;
+  const remainingQty=x.qty*ratio;
+  return {name:x.name,qty:x.qty,paidQty:x.qty-remainingQty,remainingQty,remainingValue:x.remainingValue};
  });
 }
 function formatCardQty(value){
@@ -1083,9 +1115,12 @@ $('saveCashMove').onclick=()=>{let amount=+$('cashAmount').value||0;if(amount<=0
 function invoiceCashIn(x){
  const total=Math.max(0,+x.total||0);
  const offset=Math.min(total,Math.max(0,+x.payableOffset||0));
- // الفاتورة الآجلة: المتبقي بعد المقاصة يبقى ديناً على البقالة ولا يدخل الصندوق حتى التحصيل.
+ if(invoiceHasLinePaymentFlags(x)){
+  const paidRows=(x.rows||[]).reduce((a,r)=>a+(r.paid?invoiceLineNetAmount(x,r):0),0);
+  const modemPaid=x.pay==='cash'?Math.max(0,+x.modemRenewal||0):0;
+  return Math.max(0,Math.min(total,paidRows+modemPaid)-offset);
+ }
  if(x.pay==='credit')return 0;
- // الفاتورة النقدية: المقاصة تسوي جزءاً من الدين السابق، والباقي فقط يدخل الصندوق.
  return Math.max(0,total-offset);
 }
 function cashTotals(){let cashSales=db.invoices.reduce((a,x)=>a+invoiceCashIn(x),0),collected=db.payments.reduce((a,x)=>a+(+x.amount||0),0),expenses=db.expenses.reduce((a,x)=>a+(+x.amount||0),0),ins=db.cashMoves.filter(x=>x.type==='in').reduce((a,x)=>a+x.amount,0),outs=db.cashMoves.filter(x=>x.type==='out').reduce((a,x)=>a+x.amount,0),grocerDebtPaid=(db.grocerDebtPayments||[]).filter(x=>(x.mode||'cash')==='cash').reduce((a,x)=>a+(+x.amount||0),0),equipmentPaid=(db.equipmentPayments||[]).reduce((a,x)=>a+(+x.amount||0),0),subscriptionCash=(db.subscriptionPayments||[]).filter(x=>x.method==='cash').reduce((a,x)=>a+(+x.amount||0),0),bankOut=db.bankTransfers.filter(x=>x.direction==='toBank').reduce((a,x)=>a+(+x.amount||0),0),bankIn=db.bankTransfers.filter(x=>x.direction==='toCash').reduce((a,x)=>a+(+x.amount||0),0);return {balance:(+db.settings.openingCash||0)+cashSales+collected+subscriptionCash+ins+bankIn-expenses-outs-grocerDebtPaid-equipmentPaid-bankOut,collected,manual:ins-outs-grocerDebtPaid+bankIn-bankOut}}
@@ -1362,7 +1397,7 @@ function viewHomeInvoice(id,readOnly=false){
  const a=homeInvoiceAmounts(inv);
  const itemRows=(inv.rows||[]).map(r=>{const it=db.items.find(z=>z.id===r.itemId);return `<tr><td>${esc(it?.name||'صنف محذوف')}</td><td>${(+r.qty||0).toLocaleString('en-US')}</td><td>${money(r.price)}</td><td>${money((+r.qty||0)*(+r.price||0))}</td></tr>`}).join('');
  const supportRows=(inv.supportRows||[]).map(r=>{const it=db.items.find(z=>z.id===r.itemId);return `<tr><td>${esc(it?.name||'صنف محذوف')}</td><td>${(+r.qty||0).toLocaleString('en-US')}</td><td colspan="2">دعم مجاني – دون مقابل</td></tr>`}).join('');
- $('homeInvoiceDetails').innerHTML=`<div class="detailGrid"><div class="detailTile"><small>رقم الفاتورة</small><b>${esc(inv.no)}</b></div><div class="detailTile"><small>العميل</small><b>${esc(inv.customer||'بدون اسم')}</b></div><div class="detailTile"><small>التاريخ</small><b>${esc(inv.date||'')}</b></div><div class="detailTile"><small>حالة التحصيل</small><b>${a.status}</b></div><div class="detailTile"><small>الإجمالي</small><b>${money(a.total)}</b></div><div class="detailTile"><small>المحصّل</small><b>${money(a.paid)}</b></div><div class="detailTile"><small>المتبقي</small><b>${money(a.due)}</b></div></div><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${itemRows||'<tr><td colspan="4">لا توجد أصناف بيع</td></tr>'}${supportRows}</tbody></table></div><div class="recentActions" style="margin-top:14px">${readOnly?'':`<button class="btn" onclick="closeHomeInvoice();editInvoice('${inv.id}')">تعديل الفاتورة</button>`}<button class="btn secondary" onclick="printInvoice('${inv.id}')">طباعة</button>${readOnly?'':`<button class="btn red" onclick="closeHomeInvoice();deleteInvoice('${inv.id}')">حذف الفاتورة</button>`}</div>`;
+ $('homeInvoiceDetails').innerHTML=`<div class="detailGrid"><div class="detailTile"><small>رقم الفاتورة</small><b>${esc(inv.no)}</b></div><div class="detailTile"><small>العميل</small><b>${esc(inv.customer||'بدون اسم')}</b></div><div class="detailTile"><small>التاريخ</small><b>${esc(inv.date||'')}</b></div><div class="detailTile"><small>حالة التحصيل</small><b>${a.status}</b></div><div class="detailTile"><small>الإجمالي</small><b>${money(a.total)}</b></div><div class="detailTile"><small>المحصّل</small><b>${money(a.paid)}</b></div><div class="detailTile"><small>المتبقي</small><b>${money(a.due)}</b></div></div><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${itemRows||'<tr><td colspan="4">لا توجد أصناف بيع</td></tr>'}${supportRows}</tbody></table></div><div class="recentActions" style="margin-top:14px">${readOnly?'':`<button class="btn" onclick="closeHomeInvoice();editInvoice('${inv.id}')">تعديل الفاتورة</button>`}<button class="btn secondary" onclick="printInvoice('${inv.id}')">طباعة</button><button class="btn green" onclick="sendInvoiceWhatsApp('${inv.id}')">مشاركة واتساب</button>${readOnly?'':`<button class="btn red" onclick="closeHomeInvoice();deleteInvoice('${inv.id}')">حذف الفاتورة</button>`}</div>`;
  $('homeInvoiceModal').style.display='flex';
 }
 function closeHomeInvoice(){if($('homeInvoiceModal'))$('homeInvoiceModal').style.display='none'}
@@ -1929,7 +1964,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('cont
       const status=x.pay==='credit'?(ledger?(ledger.due<=0.001?'مسددة':ledger.paid>0?'مسددة جزئياً':'مستحقة'):'مستحقة'):'مدفوعة';
  const remainingPrintGroups=x.pay==='credit'?invoiceItemBalances(x,ledger?.paid||0).filter(z=>z.remainingQty>0.0001):[];
  const remainingPrintOptions=remainingPrintGroups.map((z,i)=>`<label class="remain-option"><input type="checkbox" class="remain-category" data-index="${i}"><span>${esc(z.name)} — المتبقي ${formatCardQty(z.remainingQty)}</span></label>`).join('');
- const remainingPrintRows=remainingPrintGroups.map((z,i)=>`<tr data-remain-row="${i}" hidden><td>${esc(z.name)}</td><td>${formatCardQty(z.qty)}</td><td>${formatCardQty(z.paidQty)}</td><td><b>${formatCardQty(z.remainingQty)}</b></td><td>${money(z.remainingValue)}</td></tr>`).join('');
+ const remainingPrintRows=remainingPrintGroups.map((z,i)=>`<tr><td>${esc(z.name)}</td><td>${formatCardQty(z.qty)}</td><td>${formatCardQty(z.paidQty)}</td><td><b>${formatCardQty(z.remainingQty)}</b></td><td>${money(z.remainingValue)}</td></tr>`).join('');
 
       const itemRows=(x.rows||[]).map(r=>{
         const it=db.items.find(i=>i.id===r.itemId);
