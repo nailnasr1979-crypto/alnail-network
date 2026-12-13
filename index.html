@@ -659,15 +659,28 @@ function sendInvoiceWhatsApp(id){
  if(!customer){alert('لا يوجد اسم عميل مسجل في الفاتورة.');return;}
  const phone=grocerPhoneForWhatsApp(customer);
  if(!phone){alert('لا يوجد رقم واتساب مسجل لهذه البقالة. أضف الرقم من إدارة البقالات.');return;}
- const ledger=customerLedger(customer),entry=ledger.invoices.find(z=>z.invoice.id===id);
- const paid=entry?.paid||0,due=entry?.due??invoiceLineUnpaidTotal(inv);
- const rows=(inv.rows||[]).map((r,i)=>`${i+1}) ${r.itemName||'صنف'} — الكمية ${formatCardQty(r.qty)} — ${r.paid?'مدفوع':'غير مدفوع'} — القيمة ${money(invoiceLineNetAmount(inv,r))}`);
- const remains=invoiceItemBalances(inv,paid).filter(z=>z.remainingQty>0.0001);
- const remainingText=remains.length?remains.map(z=>`${z.name}: متبقي ${formatCardQty(z.remainingQty)}، القيمة ${money(z.remainingValue)}`).join('\n'):'لا توجد أصناف متبقية.';
- const message=`🧾 فاتورة شبكة النائل\nرقم الفاتورة: ${inv.no}\nالتاريخ: ${inv.date||'-'}\nالعميل: ${customer}\n\nتفاصيل الأصناف:\n${rows.join('\n')}\n\nإجمالي الفاتورة: ${money(inv.total)}\nالمتبقي على البقالة: ${money(due)}\n\n${remainingText}`;
+ const rows=(inv.rows||[]).map((r,i)=>{
+  const name=r.itemName||db.items.find(z=>z.id===r.itemId)?.name||'صنف';
+  const status=r.paid?'مدفوع':'غير مدفوع';
+  return `${i+1}) ${name} — الكمية ${formatCardQty(r.qty)} — ${status} — القيمة ${money(invoiceLineNetAmount(inv,r))}`;
+ });
+ const ledger=customerLedger(customer);
+ const entry=ledger.invoices.find(z=>z.invoice.id===id);
+ const due=entry?.due??invoiceLineUnpaidTotal(inv);
+ const message=`🧾 فاتورة شبكة النائل
+رقم الفاتورة: ${inv.no}
+التاريخ: ${inv.date||'-'}
+العميل: ${customer}
+
+تفاصيل الأصناف:
+${rows.join('\n')}
+
+إجمالي الفاتورة: ${money(inv.total)}
+المتبقي على البقالة: ${money(due)}
+
+لا توجد أصناف متبقية.`;
  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
 }
-
 function printInvoice(id){
  let x=db.invoices.find(v=>v.id===id);if(!x)return;
  // الفواتير القديمة التي حُفظت دون اسم: اطلب الاسم الآن واحفظه داخل الفاتورة حتى لا يتكرر الطلب.
