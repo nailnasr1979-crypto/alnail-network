@@ -661,24 +661,42 @@ function sendInvoiceWhatsApp(id){
  if(!phone){alert('لا يوجد رقم واتساب مسجل لهذه البقالة. أضف الرقم من إدارة البقالات.');return;}
  const rows=(inv.rows||[]).map((r,i)=>{
   const name=r.itemName||db.items.find(z=>z.id===r.itemId)?.name||'صنف';
-  const status=r.paid?'مدفوع':'غير مدفوع';
-  return `${i+1}) ${name} — الكمية ${formatCardQty(r.qty)} — ${status} — القيمة ${money(invoiceLineNetAmount(inv,r))}`;
+  const qty=Math.max(0,+r.qty||0),price=Math.max(0,+r.price||0),gross=qty*price;
+  const sub=Math.max(0,+inv.sub||0),discount=Math.max(0,+inv.discount||0),ratio=sub>0?Math.min(1,discount/sub):0;
+  const rate=r.commissionMode==='fixed'?0:Math.max(0,+r.commissionRate||0);
+  const commission=gross*(1-ratio)*rate/100;
+  const net=Math.max(0,gross*(1-ratio)-commission);
+  const status=Object.prototype.hasOwnProperty.call(r,'paid')?(r.paid?'مدفوع':'غير مدفوع'):'';
+  return `${i+1}) ${name} × ${formatCardQty(qty)} = ${money(gross)}${status?' — '+status:''}`;
  });
+ const support=(inv.supportRows||[]).map(r=>`${r.itemName||db.items.find(z=>z.id===r.itemId)?.name||'صنف'} (${formatCardQty(r.qty)})`);
  const ledger=customerLedger(customer);
  const entry=ledger.invoices.find(z=>z.invoice.id===id);
  const due=entry?.due??invoiceLineUnpaidTotal(inv);
- const message=`🧾 فاتورة شبكة النائل
+ const total=Math.max(0,+inv.total||0),paid=Math.max(0,total-Math.max(0,+due||0));
+ const paymentStatus=due<=0.001?'مدفوعة':paid>0?'مسددة جزئياً':'غير مدفوعة';
+ const message=`🧾 فاتورة مبيعات - شبكة النائل
 رقم الفاتورة: ${inv.no}
 التاريخ: ${inv.date||'-'}
-العميل: ${customer}
+العميل / البقالة: ${customer}
+طريقة الدفع: ${inv.pay==='cash'?'نقدي':'آجل'}
 
-تفاصيل الأصناف:
-${rows.join('\n')}
+📦 تفاصيل الأصناف:
+${rows.length?rows.join('\n'):'لا توجد أصناف مبيعات'}
 
-إجمالي الفاتورة: ${money(inv.total)}
-المتبقي على البقالة: ${money(due)}
+📊 ملخص الحساب:
+إجمالي الأصناف: ${money(inv.sub)}
+الخصم: ${money(inv.discount||0)}
+العمولة: ${money(inv.commission||0)}
+━━━━━━━━━━━━
+الصافي بعد الخصم والعمولة: ${money(total)}
+━━━━━━━━━━━━
+المدفوع: ${money(paid)}
+المتبقي: ${money(due)}
+حالة السداد: ${paymentStatus}${support.length?'\n\nكروت مسلّمة خارج المبيعات: '+support.join('، '):''}
 
-لا توجد أصناف متبقية.`;
+هذه الفاتورة أُرسلت تلقائياً من نظام شبكة النائل.
+يمكن إرسال صورة أو نسخة الفاتورة بشكل منفصل.`;
  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
 }
 function printInvoice(id){
