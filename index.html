@@ -766,7 +766,13 @@ table{break-inside:auto}
 tr{break-inside:avoid;break-after:auto}
 .print-foot{break-inside:avoid}
 }
+
+.print-toolbar{max-width:850px;margin:0 auto 12px;display:flex;justify-content:flex-end;gap:9px;position:sticky;top:8px;z-index:10}
+.print-toolbar button{border:0;border-radius:10px;padding:11px 18px;font:700 14px Tahoma,Arial,sans-serif;cursor:pointer;background:#1769aa;color:#fff;box-shadow:0 4px 12px #173b5522}
+.print-toolbar .close-print{background:#64748b}
+@media print{.print-toolbar{display:none!important}}
 </style></head><body>
+<div class="print-toolbar"><button type="button" onclick="window.focus();window.print()">🖨️ طباعة الفاتورة</button><button type="button" class="close-print" onclick="window.close()">إغلاق</button></div>
 <main class="invoice-sheet">
 <header class="print-head"><div class="brand-side"><div class="brand-symbol">✦</div><div><h2>${esc(db.settings.name)}</h2><p>نظام المبيعات وإدارة الشبكة • فاتورة مبيعات رسمية</p></div></div><div class="invoice-stamp"><b>رقم الفاتورة</b><strong>${esc(x.no)}</strong></div></header>
 <div class="section-label">بيانات الفاتورة والعميل</div><div class="print-meta"><div><b>تاريخ الإصدار</b><span>${esc(x.date)}</span></div><div><b>العميل / البقالة</b><span>${esc(String(x.customer||'').trim())}</span></div><div><b>طريقة الدفع</b><span class="pay-chip ${x.pay==='credit'?'credit':''}">${x.pay==='credit'?'آجل':'نقدي'}</span></div><div><b>حالة الحساب</b><span>${status}</span></div><div><b>نسبة العمولة</b><span>${x.ratePercent??(x.pay==='credit'?db.settings.credit:db.settings.cash)}%</span></div><div><b>ملاحظات</b><span>${esc(x.notes||'لا توجد ملاحظات')}</span></div></div>
@@ -793,7 +799,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(section)section.hidden=selected.length===0;
  }));
 });
-window.onload=()=>{try{window.focus();}catch(e){}};
+window.onload=()=>{try{window.focus();}catch(e){};setTimeout(()=>{try{window.print();}catch(e){console.warn('تعذر بدء الطباعة تلقائياً',e)}},450);};
 <\\/script>
 <script>
 // PWA: register the app shell worker only on a secure hosted origin.
